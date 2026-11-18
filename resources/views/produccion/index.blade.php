@@ -315,16 +315,22 @@
     </div>
 @endsection
 
+@php
+    $insumosJson = $insumosData ?? ($insumos ?? collect())->map(function ($i) {
+        return [
+            'id'           => $i->id_materia_prima,
+            'nombre'       => $i->nombre,
+            'stock'        => (float) $i->stock,
+            'unidad'       => $i->unidad_medida ?? 'uds.',
+            'stock_minimo' => (float) $i->stock_minimo,
+        ];
+    })->values()->all();
+@endphp
+
 @push('scripts')
 <script>
     // Datos de insumos para el selector dinámico
-    window.INSUMOS = @json($insumos->map(fn($i) => [
-        'id'           => $i->id_materia_prima,
-        'nombre'       => $i->nombre,
-        'stock'        => (float)$i->stock,
-        'unidad'       => $i->unidad_medida ?? 'uds.',
-        'stock_minimo' => (float)$i->stock_minimo,
-    ]));
+    window.INSUMOS = @json($insumosJson);
 </script>
 <script src="{{ asset('js/pages/produccion.js') }}"></script>
 @endpush

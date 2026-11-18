@@ -33,7 +33,7 @@ class InventarioProductosController extends Controller
         // KPIs históricos (total producido y entradas registradas)
         $totalUnidadesProducidas = InventarioProductos::sum('cantidad');
         $totalEntradas           = InventarioProductos::count();
-        $productosDistintos      = $productosIds->count();
+        $productosDistintos      = count($productosIds);
 
         return view('inventario.productos', compact(
             'inventario',

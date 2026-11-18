@@ -36,7 +36,17 @@ class ProduccionController extends Controller
             ->orderBy('nombre')
             ->get(['id_materia_prima', 'nombre', 'stock', 'unidad_medida', 'stock_minimo']);
 
-        return view('produccion.index', compact('producciones', 'productos', 'materiaPrima', 'insumos'));
+        $insumosData = $insumos->map(function ($i) {
+            return [
+                'id'           => $i->id_materia_prima,
+                'nombre'       => $i->nombre,
+                'stock'        => (float) $i->stock,
+                'unidad'       => $i->unidad_medida ?? 'uds.',
+                'stock_minimo' => (float) $i->stock_minimo,
+            ];
+        })->values()->all();
+
+        return view('produccion.index', compact('producciones', 'productos', 'materiaPrima', 'insumos', 'insumosData'));
     }
 
     // ── Crear (Descontar materia prima al INICIAR) ──────────────────────────────
