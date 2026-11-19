@@ -49,6 +49,7 @@
                 Registro de entradas al inventario generadas automáticamente al finalizar las órdenes de producción.
             </p>
         </div>
+        @if ((int) (Auth::user()->id_rol ?? 0) === 2)
         <a href="{{ route('produccion.index') }}"
            class="bg-gradient-to-r from-violet-600 to-indigo-600 text-white px-8 py-5 rounded-[1.5rem] font-bold shadow-lg shadow-violet-500/30 transition-all transform hover:-translate-y-1 flex items-center gap-3 overflow-hidden relative group cursor-pointer w-full sm:w-auto justify-center">
             <div class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30 relative z-10 shrink-0">
@@ -59,6 +60,18 @@
                 <div class="text-lg">Ir a Producción</div>
             </div>
         </a>
+        @elseif ((int) (Auth::user()->id_rol ?? 0) === 1)
+        <a href="{{ route('productos.index') }}"
+           class="bg-gradient-to-r from-indigo-600 to-sky-600 text-white px-8 py-5 rounded-[1.5rem] font-bold shadow-lg shadow-indigo-500/30 transition-all transform hover:-translate-y-1 flex items-center gap-3 overflow-hidden relative group cursor-pointer w-full sm:w-auto justify-center">
+            <div class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30 relative z-10 shrink-0">
+                <i class="fas fa-boxes-stacked text-xl"></i>
+            </div>
+            <div class="relative z-10 text-left">
+                <div class="text-[10px] text-white/80 uppercase tracking-wider font-bold">Catálogo Base</div>
+                <div class="text-lg">Gestionar Productos</div>
+            </div>
+        </a>
+        @endif
     </div>
 
     <!-- 2. KPI CARDS -->
@@ -232,10 +245,17 @@
                             <p class="text-slate-400 font-medium text-sm max-w-md mx-auto mb-6">
                                 El inventario de productos terminados se actualiza automáticamente al finalizar una orden de producción.
                             </p>
+                            @if ((int) (Auth::user()->id_rol ?? 0) === 2)
                             <a href="{{ route('produccion.index') }}"
                                class="inline-flex items-center gap-2 px-6 py-3.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white rounded-2xl font-bold text-sm shadow-lg shadow-violet-500/30 hover:-translate-y-1 transition-all cursor-pointer">
                                 <i class="fas fa-industry"></i> Ir a Producción
                             </a>
+                            @elseif ((int) (Auth::user()->id_rol ?? 0) === 1)
+                            <a href="{{ route('productos.index') }}"
+                               class="inline-flex items-center gap-2 px-6 py-3.5 bg-gradient-to-r from-indigo-600 to-sky-600 text-white rounded-2xl font-bold text-sm shadow-lg shadow-indigo-500/30 hover:-translate-y-1 transition-all cursor-pointer">
+                                <i class="fas fa-boxes-stacked"></i> Gestionar Productos
+                            </a>
+                            @endif
                         </td>
                     </tr>
                     @endforelse

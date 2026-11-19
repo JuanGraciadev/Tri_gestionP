@@ -27,12 +27,12 @@ class SidebarConexionTest extends TestCase
     {
         $this->actingAs($this->admin);
 
-        // Módulos principales del sidebar del Administrador
+        // Módulos del Administrador según HUD 1
         $rutas = [
             route('admin.dashboard'),
             route('inventario-mp.index'),
+            route('materias-primas.index'),
             route('lotes.index'),
-            route('produccion.index'),
             route('categorias.index'),
             route('productos.index'),
             route('inventario-productos.index'),
@@ -53,11 +53,12 @@ class SidebarConexionTest extends TestCase
     {
         $this->actingAs($this->trabajador);
 
-        // Módulos del sidebar del Trabajador
+        // Módulos del Trabajador según HUD 1
         $rutas = [
             route('trabajador.dashboard'),
             route('produccion.index'),
             route('inventario-mp.index'),
+            route('materias-primas.index'),
             route('lotes.index'),
             route('inventario-productos.index'),
             route('devoluciones.index'),
@@ -86,6 +87,42 @@ class SidebarConexionTest extends TestCase
             $response->assertStatus(200, "Error al conectar con la ruta: {$ruta}");
             $response->assertSee('sidebar-cliente', false);
         }
+    }
+
+    public function test_aislamiento_de_rutas_por_rol(): void
+    {
+        // 1. Administrador NO puede acceder a Producción (exclusivo de Trabajador)
+        $this->actingAs($this->admin);
+        $resAdmin = $this->get(route('produccion.index'));
+        $resAdmin->assertRedirect(route('admin.dashboard'));
+
+        // 2. Trabajador NO puede acceder a Categorías, Productos, Ventas, Reportes ni Usuarios
+        $this->actingAs($this->trabajador);
+        $resTrab1 = $this->get(route('categorias.index'));
+        $resTrab1->assertRedirect(route('trabajador.dashboard'));
+
+        $resTrab2 = $this->get(route('productos.index'));
+        $resTrab2->assertRedirect(route('trabajador.dashboard'));
+
+        $resTrab3 = $this->get(route('ventas.index'));
+        $resTrab3->assertRedirect(route('trabajador.dashboard'));
+
+        $resTrab4 = $this->get(route('reportes.index'));
+        $resTrab4->assertRedirect(route('trabajador.dashboard'));
+
+        $resTrab5 = $this->get(route('admin.dashboard'));
+        $resTrab5->assertRedirect(route('trabajador.dashboard'));
+
+        // 3. Cliente NO puede acceder a módulos de Admin ni de Trabajador
+        $this->actingAs($this->cliente);
+        $resCli1 = $this->get(route('produccion.index'));
+        $resCli1->assertRedirect(route('cliente.dashboard'));
+
+        $resCli2 = $this->get(route('ventas.index'));
+        $resCli2->assertRedirect(route('cliente.dashboard'));
+
+        $resCli3 = $this->get(route('inventario-mp.index'));
+        $resCli3->assertRedirect(route('cliente.dashboard'));
     }
 }
 

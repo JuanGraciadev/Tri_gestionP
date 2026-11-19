@@ -44,7 +44,7 @@ function openModal(id) {
             });
         }
 
-        // Cargar alertas de stock de productos
+        // Cargar alertas de stock de productos (HU-010)
         fetch('/api/productos/alertas')
             .then(res => res.json())
             .then(data => {
@@ -56,12 +56,38 @@ function openModal(id) {
                     let html = '';
                     (data.agotados || []).forEach(p => {
                         html += `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-100 text-rose-800 border border-rose-200 text-xs font-black">
-                            <i class="fas fa-times-circle text-rose-500"></i> ${p.nombre} (Agotado)
+                            <i class="fas fa-times-circle text-rose-500"></i> Producto: ${p.nombre} (Agotado)
                         </span>`;
                     });
                     (data.stockBajo || []).forEach(p => {
                         html += `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-100 text-amber-800 border border-amber-200 text-xs font-black">
-                            <i class="fas fa-exclamation-circle text-amber-500"></i> ${p.nombre} (${p.disponible}/${p.stock_minimo})
+                            <i class="fas fa-exclamation-circle text-amber-500"></i> Producto: ${p.nombre} (${p.disponible}/${p.stock_minimo})
+                        </span>`;
+                    });
+                    lista.innerHTML = html;
+                    container.classList.remove('hidden');
+                }
+            })
+            .catch(() => {});
+
+        // Cargar alertas de stock de materia prima e insumos (HU-011)
+        fetch('/api/materias-primas/alertas')
+            .then(res => res.json())
+            .then(data => {
+                if (data.ok && data.hayAlertas) {
+                    const container = document.getElementById('contenedorAlertasStockAdmin');
+                    const lista = document.getElementById('listaAlertasStockAdmin');
+                    if (!container || !lista) return;
+
+                    let html = lista.innerHTML;
+                    (data.agotados || []).forEach(m => {
+                        html += `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-100 text-rose-800 border border-rose-200 text-xs font-black">
+                            <i class="fas fa-triangle-exclamation text-rose-500"></i> Insumo: ${m.nombre} (Agotado)
+                        </span>`;
+                    });
+                    (data.stockBajo || []).forEach(m => {
+                        html += `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-100 text-amber-800 border border-amber-200 text-xs font-black">
+                            <i class="fas fa-box text-amber-500"></i> Insumo: ${m.nombre} (${m.stock}/${m.stock_minimo})
                         </span>`;
                     });
                     lista.innerHTML = html;

@@ -83,6 +83,13 @@ class PosController extends Controller
 
         // Validación de permisos por rol
         $user = Auth::user();
+        if ($user && (int) $user->id_rol === 2) {
+            if ($request->wantsJson() || $request->query('format') === 'json') {
+                return response()->json(['ok' => false, 'msg' => 'No autorizado para el rol trabajador.'], 403);
+            }
+            abort(403, 'El rol de trabajador no tiene acceso a facturación ni comprobantes de venta.');
+        }
+
         if ($user && (int) $user->id_rol === 3) {
             $esPropia = ((int) $venta->id_usuario === (int) $user->id_usuario)
                 || ((int) ($venta->cliente?->id_usuario ?? 0) === (int) $user->id_usuario);

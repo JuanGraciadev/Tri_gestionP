@@ -83,21 +83,21 @@ Route::middleware(['auth', 'role:1'])->group(function () {
     Route::get('/reportes/exportar-excel', [ReporteController::class, 'exportarExcel'])->name('reportes.exportar.excel');
 });
 
-// ── ROL 2: Trabajador (Operaciones y Planta) ─────────────────
+// ── ROL 2: Trabajador (Operaciones, Planta y Producción) ─────
 Route::middleware(['auth', 'role:2'])->group(function () {
     Route::prefix('trabajador')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'trabajador'])->name('trabajador.dashboard');
     });
-});
 
-// ── ROLES 1 Y 2: Operaciones de Planta e Inventarios (Admin & Trabajador) ────
-Route::middleware(['auth', 'role:1,2'])->group(function () {
-    // Producción
+    // Producción (HU-022: Exclusivo del Trabajador)
     Route::get('/produccion', [ProduccionController::class, 'index'])->name('produccion.index');
     Route::post('/produccion', [ProduccionController::class, 'store'])->name('produccion.store');
     Route::post('/produccion/{id}/finalizar', [ProduccionController::class, 'finalizar'])->name('produccion.finalizar');
     Route::post('/produccion/{id}/cancelar', [ProduccionController::class, 'cancelar'])->name('produccion.cancelar');
+});
 
+// ── ROLES 1 Y 2: Operaciones de Planta e Inventarios (Admin & Trabajador) ────
+Route::middleware(['auth', 'role:1,2'])->group(function () {
     // Inventarios
     Route::get('/inventario-mp', [InventarioMateriaPrimaController::class, 'index'])->name('inventario-mp.index');
     Route::get('/inventario-productos', [InventarioProductosController::class, 'index'])->name('inventario-productos.index');

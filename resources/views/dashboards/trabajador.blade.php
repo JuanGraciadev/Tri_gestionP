@@ -86,11 +86,29 @@
                         <h3 class="text-xl font-black text-slate-800 mb-2 group-hover:text-amber-600 transition-colors">Inventario Productos</h3>
                         <p class="text-xs sm:text-sm text-slate-400 font-medium">Verifica stock terminado y listo para distribuci&oacute;n.</p>
                     </a>
+                    {{-- Insumos (Bolsas, Tapas, Etiquetas) --}}
+                    <a href="{{ route('materias-primas.index') }}" class="glass-card rounded-[2rem] p-8 border border-white/80 premium-shadow transition-all duration-300 group flex flex-col items-center text-center hover:-translate-y-2 hover:border-teal-300 hover:shadow-teal-100">
+                        <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center text-2xl font-bold mb-5 transition-all shadow-inner group-hover:bg-teal-500 group-hover:text-white">
+                            <i class="fas fa-boxes-packing"></i>
+                        </div>
+                        <h3 class="text-xl font-black text-slate-800 mb-2 group-hover:text-teal-600 transition-colors">Insumos y Etiquetas</h3>
+                        <p class="text-xs sm:text-sm text-slate-400 font-medium">Bolsas para pacas, tapas y etiquetas de producción.</p>
+                    </a>
+
+                    {{-- Devolución Retornables --}}
+                    <a href="{{ route('devoluciones.index') }}" class="glass-card rounded-[2rem] p-8 border border-white/80 premium-shadow transition-all duration-300 group flex flex-col items-center text-center hover:-translate-y-2 hover:border-sky-300 hover:shadow-sky-100">
+                        <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center text-2xl font-bold mb-5 transition-all shadow-inner group-hover:bg-sky-500 group-hover:text-white">
+                            <i class="fas fa-rotate-left"></i>
+                        </div>
+                        <h3 class="text-xl font-black text-slate-800 mb-2 group-hover:text-sky-600 transition-colors">Devolución Retornables</h3>
+                        <p class="text-xs sm:text-sm text-slate-400 font-medium">Recepción y descarte de envases retornables.</p>
+                    </a>
                 </div>
 @endsection
 
 @push('scripts')
     <script>
+        // Alertas de stock de productos terminados
         fetch('/api/productos/alertas')
             .then(res => res.json())
             .then(data => {
@@ -108,6 +126,32 @@
                     (data.stockBajo || []).forEach(p => {
                         html += `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-100 text-amber-800 border border-amber-200 text-xs font-black">
                             <i class="fas fa-exclamation-circle text-amber-500"></i> ${p.nombre} (${p.disponible}/${p.stock_minimo})
+                        </span>`;
+                    });
+                    lista.innerHTML = html;
+                    container.classList.remove('hidden');
+                }
+            })
+            .catch(() => {});
+
+        // Alertas de stock de insumos y materias primas (HU-021)
+        fetch('/api/materias-primas/alertas')
+            .then(res => res.json())
+            .then(data => {
+                if (data.ok && data.hayAlertas) {
+                    const container = document.getElementById('contenedorAlertasStockTrabajador');
+                    const lista = document.getElementById('listaAlertasStockTrabajador');
+                    if (!container || !lista) return;
+
+                    let html = lista.innerHTML;
+                    (data.agotados || []).forEach(m => {
+                        html += `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-100 text-rose-800 border border-rose-200 text-xs font-black">
+                            <i class="fas fa-triangle-exclamation text-rose-500"></i> Insumo: ${m.nombre} (Agotado)
+                        </span>`;
+                    });
+                    (data.stockBajo || []).forEach(m => {
+                        html += `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-100 text-amber-800 border border-amber-200 text-xs font-black">
+                            <i class="fas fa-box text-amber-500"></i> Insumo: ${m.nombre} (${m.stock}/${m.stock_minimo})
                         </span>`;
                     });
                     lista.innerHTML = html;
