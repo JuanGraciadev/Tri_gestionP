@@ -62,17 +62,37 @@
                                 {{-- Nombre + precio --}}
                                 <div class="flex-1 min-w-0">
                                     <div class="font-black text-slate-800 text-sm truncate">{{ $item['nombre'] }}</div>
-                                    <div class="text-xs font-bold text-slate-400 mt-0.5">${{ number_format($item['precio'], 2) }} c/u</div>
+                                    <div class="text-xs font-bold text-slate-400 mt-0.5">
+                                        @if(!empty($item['es_paca']))
+                                            <span class="inline-flex items-center gap-1 bg-indigo-50 text-indigo-600 border border-indigo-100 px-2 py-0.5 rounded-full text-[10px] font-black">
+                                                📦 Paca x{{ $item['unidades_por_paca'] }} — ${{ number_format($item['precio_paca'], 2) }}
+                                            </span>
+                                        @else
+                                            ${{ number_format($item['precio_unitario'], 2) }} c/u
+                                        @endif
+                                    </div>
                                 </div>
                                 {{-- Cantidad --}}
                                 <div class="flex items-center gap-2">
-                                    <button type="button"
-                                            onclick="cambiarCantidad({{ $item['id_producto'] }}, {{ $item['cantidad'] - 1 }})"
-                                            class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center transition-colors cursor-pointer text-sm">−</button>
-                                    <span class="w-8 text-center font-black text-slate-800 text-sm" id="qty-{{ $item['id_producto'] }}">{{ $item['cantidad'] }}</span>
-                                    <button type="button"
-                                            onclick="cambiarCantidad({{ $item['id_producto'] }}, {{ $item['cantidad'] + 1 }})"
-                                            class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center transition-colors cursor-pointer text-sm">+</button>
+                                    @if(!empty($item['es_paca']))
+                                        {{-- Para pacas: la cantidad que ve el cliente es en pacas --}}
+                                        @php $cantPacas = $item['unidades_por_paca'] > 0 ? intval(round($item['cantidad'] / $item['unidades_por_paca'])) : $item['cantidad']; @endphp
+                                        <button type="button"
+                                                onclick="cambiarCantidad({{ $item['id_producto'] }}, {{ $item['cantidad'] - $item['unidades_por_paca'] }})"
+                                                class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center transition-colors cursor-pointer text-sm">−</button>
+                                        <span class="w-12 text-center font-black text-slate-800 text-sm" id="qty-{{ $item['id_producto'] }}">{{ $cantPacas }} paca{{ $cantPacas != 1 ? 's' : '' }}</span>
+                                        <button type="button"
+                                                onclick="cambiarCantidad({{ $item['id_producto'] }}, {{ $item['cantidad'] + $item['unidades_por_paca'] }})"
+                                                class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center transition-colors cursor-pointer text-sm">+</button>
+                                    @else
+                                        <button type="button"
+                                                onclick="cambiarCantidad({{ $item['id_producto'] }}, {{ $item['cantidad'] - 1 }})"
+                                                class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center transition-colors cursor-pointer text-sm">−</button>
+                                        <span class="w-8 text-center font-black text-slate-800 text-sm" id="qty-{{ $item['id_producto'] }}">{{ $item['cantidad'] }}</span>
+                                        <button type="button"
+                                                onclick="cambiarCantidad({{ $item['id_producto'] }}, {{ $item['cantidad'] + 1 }})"
+                                                class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-black flex items-center justify-center transition-colors cursor-pointer text-sm">+</button>
+                                    @endif
                                 </div>
                                 {{-- Subtotal --}}
                                 <div class="text-right shrink-0 min-w-[70px]">

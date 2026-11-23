@@ -96,9 +96,11 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="catalogoGrid">
                     @foreach ($productos as $p)
                         @php
-                            $imgUrl   = $p->img ? asset($p->img) : null;
-                            $stock    = $p->stock ?? 0;
-                            $sinStock = $stock <= 0;
+                            $imgUrl      = $p->img ? asset($p->img) : null;
+                            $stock       = $p->stock ?? 0;
+                            $sinStock    = $stock <= 0;
+                            $presentaciones = $p->relationLoaded('presentaciones') ? $p->presentaciones->where('activo', true) : collect();
+                            $tienePacas  = $presentaciones->count() > 0;
                         @endphp
                         <div class="catalogo-card glass-card rounded-[2.5rem] border border-white overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group flex flex-col {{ $sinStock ? 'opacity-60' : '' }}"
                              data-nombre="{{ strtolower($p->nombre) }}">
@@ -116,6 +118,11 @@
                                     <span class="px-3 py-1 bg-white/95 text-trigestion-700 text-sm font-black rounded-full shadow-sm border border-sky-100">
                                         ${{ number_format($p->precio, 2) }}
                                     </span>
+                                    @if ($tienePacas)
+                                    <span class="px-2 py-0.5 bg-indigo-500/90 text-white text-[10px] font-black rounded-full shadow-sm backdrop-blur-sm">
+                                        📦 Pacas disponibles
+                                    </span>
+                                    @endif
                                 </div>
 
                                 @if ($sinStock)
@@ -128,7 +135,7 @@
                             </div>
 
                             <div class="p-5 flex-1 flex flex-col bg-white">
-                                <h3 class="text-base font-black text-slate-800 leading-tight mb-1 line-clamp-2 group-hover:text-trigestion-600 transition-colors flex-1">
+                                <h3 class="text-base font-black text-slate-800 leading-tight mb-1 line-clamp-2 group-hover:text-trigestion-600 transition-colors">
                                     {{ $p->nombre }}
                                 </h3>
 
@@ -139,6 +146,42 @@
                                         <i class="fas fa-circle-check mr-1"></i> {{ $stock }} en stock
                                     @endif
                                 </p>
+
+                                {{-- ── SELECTOR DE PRESENTACIÓN (Unidad / Paca) ── --}}
+                                @if (!$sinStock && $tienePacas)
+                                <div class="mb-3">
+                                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
+                                        <i class="fas fa-layer-group mr-1"></i>Presentación
+                                    </label>
+                                    <div class="relative">
+                                        <select
+                                            id="modo-{{ $p->id_producto }}"
+                                            class="w-full pl-3 pr-8 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 focus:outline-none focus:border-trigestion-400 focus:ring-2 focus:ring-trigestion-500/10 cursor-pointer appearance-none transition-all">
+                                            <option value="unidad"
+                                                    data-pres-id=""
+                                                    data-precio="{{ $p->precio }}">
+                                                🔹 Por Unidad — ${{ number_format($p->precio, 2) }}
+                                            </option>
+                                            @foreach ($presentaciones->sortBy('unidades_por_paca') as $pres)
+                                            <option value="paca"
+                                                    data-pres-id="{{ $pres->id_presentacion }}"
+                                                    data-precio="{{ $pres->precio_paca }}"
+                                                    data-unidades="{{ $pres->unidades_por_paca }}"
+                                                    data-nombre="{{ addslashes($pres->nombre) }}">
+                                                📦 {{ $pres->nombre }} — ${{ number_format($pres->precio_paca, 2) }}
+                                            </option>
+                                            @endforeach
+                                        </select>
+                                        <i class="fas fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] pointer-events-none"></i>
+                                    </div>
+                                    {{-- etiqueta dinámica de ahorro --}}
+                                    <p id="ahorro-{{ $p->id_producto }}" class="text-[10px] text-indigo-500 font-bold mt-1 hidden">
+                                        <i class="fas fa-tag mr-1"></i><span></span>
+                                    </p>
+                                </div>
+                                @elseif (!$sinStock && !$tienePacas)
+                                    {{-- sin pacas, nada extra --}}
+                                @endif
 
                                 <div class="mt-auto">
                                     @if ($sinStock)

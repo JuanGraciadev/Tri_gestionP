@@ -27,18 +27,31 @@ class InventarioProductosController extends Controller
         $productosIds    = InventarioProductos::pluck('id_producto')->unique()->values()->toArray();
         $stockDisponible = StockService::disponibleBulk($productosIds);
 
-        $totalUnidadesDisponibles = array_sum($stockDisponible);
-        $productosConStock        = count(array_filter($stockDisponible, fn($s) => $s > 0));
+        // Ventas confirmadas por producto (Salidas de producto terminado)
+        $ventasPorProducto = \Illuminate\Support\Facades\DB::table('detalle_venta as dv')
+            ->selectRaw('dv.id_producto, SUM(dv.cantidad) as total')
+            ->join('venta as v', 'dv.id_venta', '=', 'v.id_venta')
+            ->whereIn('v.estado', ['En Proceso', 'Entregado'])
+            ->whereIn('dv.id_producto', $productosIds)
+            ->groupBy('dv.id_producto')
+            ->pluck('total', 'id_producto')
+            ->map(fn($v) => (int) $v)
+            ->toArray();
 
-        // KPIs históricos (total producido y entradas registradas)
-        $totalUnidadesProducidas = InventarioProductos::sum('cantidad');
-        $totalEntradas           = InventarioProductos::count();
-        $productosDistintos      = count($productosIds);
+        // KPIs históricos y en tiempo real
+        $totalUnidadesProducidas  = (int) InventarioProductos::sum('cantidad');
+        $totalUnidadesVendidas    = (int) array_sum($ventasPorProducto);
+        $totalUnidadesDisponibles = (int) array_sum($stockDisponible);
+        $totalEntradas            = InventarioProductos::count();
+        $productosConStock        = count(array_filter($stockDisponible, fn($s) => $s > 0));
+        $productosDistintos       = count($productosIds);
 
         return view('inventario.productos', compact(
             'inventario',
             'stockDisponible',
+            'ventasPorProducto',
             'totalUnidadesProducidas',
+            'totalUnidadesVendidas',
             'totalUnidadesDisponibles',
             'totalEntradas',
             'productosConStock',

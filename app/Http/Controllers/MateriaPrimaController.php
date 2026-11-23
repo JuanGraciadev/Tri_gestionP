@@ -43,10 +43,35 @@ class MateriaPrimaController extends Controller
         $bajoStock    = MateriaPrima::where('estado', true)->where('stock', '>', 0)->whereColumn('stock', '<=', 'stock_minimo')->count();
         $agotados     = MateriaPrima::where('estado', true)->where('stock', '<=', 0)->count();
 
+        // Movimientos acumulados por insumo (Entradas y Salidas)
+        $entradasPorMateria = MovimientoInventario::where('tipo_recurso', MovimientoInventario::TIPO_RECURSO_MATERIA_PRIMA)
+            ->where('tipo_movimiento', MovimientoInventario::TIPO_ENTRADA)
+            ->groupBy('id_recurso')
+            ->selectRaw('id_recurso, SUM(cantidad) as total')
+            ->pluck('total', 'id_recurso')
+            ->toArray();
+
+        $salidasPorMateria = MovimientoInventario::where('tipo_recurso', MovimientoInventario::TIPO_RECURSO_MATERIA_PRIMA)
+            ->where('tipo_movimiento', MovimientoInventario::TIPO_SALIDA)
+            ->groupBy('id_recurso')
+            ->selectRaw('id_recurso, SUM(cantidad) as total')
+            ->pluck('total', 'id_recurso')
+            ->toArray();
+
+        $totalEntradasGlobal = (float) array_sum($entradasPorMateria);
+        $totalSalidasGlobal  = (float) array_sum($salidasPorMateria);
+        if ($totalEntradasGlobal < $totalStock) {
+            $totalEntradasGlobal = $totalStock + $totalSalidasGlobal;
+        }
+
         return view('materias-primas.index', compact(
             'materias',
+            'entradasPorMateria',
+            'salidasPorMateria',
             'totalInsumos',
             'totalStock',
+            'totalEntradasGlobal',
+            'totalSalidasGlobal',
             'bajoStock',
             'agotados'
         ));

@@ -41,8 +41,9 @@ class CarritoController extends Controller
 
     public function agregar(Request $request): JsonResponse
     {
-        $idProducto = (int) $request->input('id_producto', 0);
-        $cantidad   = max(1, (int) $request->input('cantidad', 1));
+        $idProducto     = (int) $request->input('id_producto', 0);
+        $cantidad       = max(1, (int) $request->input('cantidad', 1));
+        $idPresentacion = (int) $request->input('id_presentacion', 0);
 
         $prod = Producto::where('id_producto', $idProducto)->where('estado', 1)->first();
         if (!$prod) {
@@ -56,20 +57,66 @@ class CarritoController extends Controller
 
         $carrito = session('carrito', []);
 
-        if (isset($carrito[$idProducto])) {
-            $nueva = $carrito[$idProducto]['cantidad'] + $cantidad;
-            if ($nueva > $stock) {
-                return response()->json(['ok' => false, 'msg' => "Stock máximo disponible: {$stock} unidades"]);
+        if ($idPresentacion > 0) {
+            // ── Compra por PACA ─────────────────────────────────────────────
+            $pres = \App\Models\PresentacionProducto::where('id_presentacion', $idPresentacion)
+                ->where('id_producto', $idProducto)
+                ->where('activo', true)
+                ->first();
+
+            if (!$pres) {
+                return response()->json(['ok' => false, 'msg' => 'Presentación de paca no encontrada.']);
             }
-            $carrito[$idProducto]['cantidad'] = $nueva;
-        } else {
+
+            $unidadesPorPaca  = (int) $pres->unidades_por_paca;
+            $unidadesSolicit  = $cantidad * $unidadesPorPaca;
+
+            // Si ya había unidades del mismo producto en carrito, sumamos
+            $unidadesActuales = isset($carrito[$idProducto]) ? (int) $carrito[$idProducto]['cantidad'] : 0;
+            $unidadesNuevas   = $unidadesActuales + $unidadesSolicit;
+
+            if ($unidadesNuevas > $stock) {
+                $maxPacas = (int) floor(max(0, $stock - $unidadesActuales) / $unidadesPorPaca);
+                return response()->json(['ok' => false, 'msg' => "Stock disponible: solo {$maxPacas} paca(s) adicionales disponibles."]);
+            }
+
+            // Precio unitario real = precio_paca ÷ unidades_por_paca
+            // Así el total y el descuento de stock del VentaService funcionan sin cambios.
+            $precioUnitario = round((float) $pres->precio_paca / $unidadesPorPaca, 4);
+            $etiqueta       = $pres->nombre . ' — $' . number_format((float) $pres->precio_paca, 2) . ' x paca';
+
             $carrito[$idProducto] = [
-                'id_producto'     => $idProducto,
-                'nombre'          => $prod->nombre,
-                'precio_unitario' => (float) $prod->precio,
-                'img'             => $prod->img ?? '',
-                'cantidad'        => $cantidad,
+                'id_producto'      => $idProducto,
+                'nombre'           => $etiqueta,
+                'precio_unitario'  => $precioUnitario,
+                'img'              => $prod->img ?? '',
+                'cantidad'         => $unidadesNuevas,
+                'es_paca'          => true,
+                'unidades_por_paca'=> $unidadesPorPaca,
+                'precio_paca'      => (float) $pres->precio_paca,
+                // precio visible para el cliente en checkout
+                'precio'           => $precioUnitario,
             ];
+        } else {
+            // ── Compra por UNIDAD (lógica original) ─────────────────────────
+            if (isset($carrito[$idProducto])) {
+                $nueva = $carrito[$idProducto]['cantidad'] + $cantidad;
+                if ($nueva > $stock) {
+                    return response()->json(['ok' => false, 'msg' => "Stock máximo disponible: {$stock} unidades"]);
+                }
+                $carrito[$idProducto]['cantidad'] = $nueva;
+            } else {
+                $carrito[$idProducto] = [
+                    'id_producto'     => $idProducto,
+                    'nombre'          => $prod->nombre,
+                    'precio_unitario' => (float) $prod->precio,
+                    'precio'          => (float) $prod->precio,
+                    'img'             => $prod->img ?? '',
+                    'cantidad'        => $cantidad,
+                    'es_paca'         => false,
+                    'unidades_por_paca' => 1,
+                ];
+            }
         }
 
         session(['carrito' => $carrito]);

@@ -387,5 +387,9 @@
 @endsection
 
 @push('scripts')
+<script>
+    window.APP = window.APP || {};
+    window.APP.productosDisponibles = @json($productos ?? []);
+</script>
 <script src="{{ asset('js/pages/ventas.js') }}"></script>
 @endpush

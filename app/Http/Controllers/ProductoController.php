@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreProductoRequest;
 use App\Http\Requests\UpdateProductoRequest;
 use App\Models\Categoria;
+use App\Models\PresentacionProducto;
 use App\Models\Producto;
 use App\Services\StockService;
 use Illuminate\Http\RedirectResponse;
@@ -18,15 +19,16 @@ class ProductoController extends Controller
      */
     public function index(): View
     {
-        $productos = Producto::with('categoria')
+        $productos = Producto::with(['categoria', 'presentaciones' => fn($q) => $q->where('activo', true)])
             ->orderBy('id_producto', 'desc')
             ->paginate(16);
 
-        $categorias     = Categoria::all();
-        $totalProductos = Producto::count();
-        $activos        = Producto::where('estado', true)->count();
-        $inactivos      = $totalProductos - $activos;
+        $categorias      = Categoria::all();
+        $totalProductos  = Producto::count();
+        $activos         = Producto::where('estado', true)->count();
+        $inactivos       = $totalProductos - $activos;
         $totalCategorias = $categorias->count();
+        $materiasPrimas  = \App\Models\MateriaPrima::where('estado', true)->orderBy('nombre')->get();
 
         return view('catalogo.productos', compact(
             'productos',
@@ -34,7 +36,8 @@ class ProductoController extends Controller
             'totalProductos',
             'activos',
             'inactivos',
-            'totalCategorias'
+            'totalCategorias',
+            'materiasPrimas'
         ));
     }
 
@@ -58,17 +61,20 @@ class ProductoController extends Controller
         $idUsuario = $user->id_usuario ?? $user->id;
 
         $created = Producto::create([
-            'nombre' => $request->validated('nombre'),
-            'precio' => $request->validated('precio'),
-            'img' => $imagenPath ?? '',
-            'id_usuario' => $idUsuario,
+            'nombre'       => $request->validated('nombre'),
+            'precio'       => $request->validated('precio'),
+            'img'          => $imagenPath ?? '',
+            'id_usuario'   => $idUsuario,
             'id_categoria' => $request->validated('id_categoria'),
-            'retornable' => $request->boolean('retornable'),
+            'retornable'   => $request->boolean('retornable'),
+            'receta_base'  => null,
             'stock_minimo' => $request->filled('stock_minimo') ? (int) $request->input('stock_minimo') : 10,
-            'estado' => true,
+            'estado'       => true,
         ]);
 
         if ($created) {
+            $this->sincronizarPresentacion($created, $request);
+
             session()->flash('alert', [
                 'icon' => 'success',
                 'title' => '¡Éxito!',
@@ -102,15 +108,17 @@ class ProductoController extends Controller
         }
 
         $updated = $producto->update([
-            'nombre' => $request->validated('nombre'),
-            'precio' => $request->validated('precio'),
-            'img' => $imagenPath ?? ($request->input('img_actual') ?? ''),
+            'nombre'       => $request->validated('nombre'),
+            'precio'       => $request->validated('precio'),
+            'img'          => $imagenPath ?? ($request->input('img_actual') ?? ''),
             'id_categoria' => $request->validated('id_categoria'),
-            'retornable' => $request->boolean('retornable'),
+            'retornable'   => $request->boolean('retornable'),
             'stock_minimo' => $request->filled('stock_minimo') ? (int) $request->input('stock_minimo') : ($producto->stock_minimo ?? 10),
         ]);
 
         if ($updated) {
+            $this->sincronizarPresentacion($producto, $request);
+
             session()->flash('alert', [
                 'icon' => 'success',
                 'title' => '¡Actualizado!',
@@ -125,6 +133,40 @@ class ProductoController extends Controller
         }
 
         return redirect()->route('productos.index');
+    }
+
+    /**
+     * Sincroniza la presentación (paca) del producto — solo nombre, unidades y precio.
+     * Los insumos se seleccionan libremente en el módulo de producción.
+     */
+    private function sincronizarPresentacion(Producto $producto, Request $request): void
+    {
+        if ($request->boolean('tiene_presentacion') || $request->filled('presentacion_unidades')) {
+            $unidades   = max(1, (int) $request->input('presentacion_unidades', 18));
+            $precioPaca = $request->filled('presentacion_precio') && (float) $request->input('presentacion_precio') > 0
+                ? (float) $request->input('presentacion_precio')
+                : round((float) $producto->precio * $unidades, 2);
+
+            $nombrePres = trim($request->input('presentacion_nombre') ?: '') ?: "Paca x {$unidades} de {$producto->nombre}";
+
+            $pres = PresentacionProducto::where('id_producto', $producto->id_producto)->first();
+            if ($pres) {
+                $pres->update([
+                    'nombre'            => $nombrePres,
+                    'unidades_por_paca' => $unidades,
+                    'precio_paca'       => $precioPaca,
+                    'activo'            => true,
+                ]);
+            } else {
+                PresentacionProducto::create([
+                    'id_producto'       => $producto->id_producto,
+                    'nombre'            => $nombrePres,
+                    'unidades_por_paca' => $unidades,
+                    'precio_paca'       => $precioPaca,
+                    'activo'            => true,
+                ]);
+            }
+        }
     }
 
     /**
@@ -192,7 +234,7 @@ class ProductoController extends Controller
         $precioMin = $request->query('precio_min');
         $precioMax = $request->query('precio_max');
 
-        $query = Producto::with('categoria')->where('estado', true);
+        $query = Producto::with(['categoria', 'presentaciones' => fn ($q) => $q->where('activo', true)->orderBy('unidades_por_paca')])->where('estado', true);
 
         $categoriaExiste = true;
         if ($filtroCat) {

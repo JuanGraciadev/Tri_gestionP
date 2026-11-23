@@ -26,7 +26,11 @@ class ProduccionController extends Controller
             ->orderByDesc('id_produccion')
             ->paginate(12);
 
-        $productos    = Producto::where('estado', 1)->orderBy('nombre')->get();
+        $productos    = Producto::with(['presentaciones' => fn($q) => $q->where('activo', true)])
+            ->where('estado', 1)
+            ->orderBy('nombre')
+            ->get();
+
         $materiaPrima = InventarioMateriaPrima::with(['detalle.lote', 'retornable'])
             ->orderByDesc('id_inventario_materia')
             ->get();
@@ -46,7 +50,48 @@ class ProduccionController extends Controller
             ];
         })->values()->all();
 
-        return view('produccion.index', compact('producciones', 'productos', 'materiaPrima', 'insumos', 'insumosData'));
+        $mpMap    = $insumos->pluck('nombre', 'id_materia_prima')->toArray();
+        $mpStock  = $insumos->pluck('stock', 'id_materia_prima')->toArray();
+        $mpUnidad = $insumos->pluck('unidad_medida', 'id_materia_prima')->toArray();
+
+        $productosData = $productos->map(function ($p) use ($mpMap, $mpStock, $mpUnidad) {
+            return [
+                'id'            => $p->id_producto,
+                'nombre'        => $p->nombre,
+                'precio'        => (float) $p->precio,
+                'receta_base'   => collect($p->receta_base ?? [])->map(fn($m) => [
+                    'id_materia_prima' => (int) ($m['id_materia_prima'] ?? 0),
+                    'nombre'           => $mpMap[$m['id_materia_prima'] ?? 0] ?? ('Insumo #' . ($m['id_materia_prima'] ?? 0)),
+                    'cantidad'         => (float) ($m['cantidad'] ?? 1),
+                    'unidad_medida'    => $mpUnidad[$m['id_materia_prima'] ?? 0] ?? 'uds',
+                    'stock'            => (float) ($mpStock[$m['id_materia_prima'] ?? 0] ?? 0),
+                ])->values()->all(),
+                'presentaciones'=> $p->presentaciones->map(function ($pres) use ($mpMap, $mpStock, $mpUnidad) {
+                    return [
+                        'id'                    => $pres->id_presentacion,
+                        'nombre'                => $pres->nombre,
+                        'unidades_por_paca'     => (int) $pres->unidades_por_paca,
+                        'precio_paca'           => (float) $pres->precio_paca,
+                        'materiales_por_unidad' => collect($pres->materiales_por_unidad ?? [])->map(fn($m) => [
+                            'id_materia_prima' => (int) ($m['id_materia_prima'] ?? 0),
+                            'nombre'           => $mpMap[$m['id_materia_prima'] ?? 0] ?? ($m['nombre'] ?? 'Insumo #' . ($m['id_materia_prima'] ?? 0)),
+                            'cantidad'         => (float) ($m['cantidad'] ?? 1),
+                            'unidad_medida'    => $mpUnidad[$m['id_materia_prima'] ?? 0] ?? 'uds',
+                            'stock'            => (float) ($mpStock[$m['id_materia_prima'] ?? 0] ?? 0),
+                        ])->values()->all(),
+                        'materiales_por_paca'   => collect($pres->materiales_por_paca ?? [])->map(fn($m) => [
+                            'id_materia_prima' => (int) ($m['id_materia_prima'] ?? 0),
+                            'nombre'           => $mpMap[$m['id_materia_prima'] ?? 0] ?? ($m['nombre'] ?? 'Insumo #' . ($m['id_materia_prima'] ?? 0)),
+                            'cantidad'         => (float) ($m['cantidad'] ?? 1),
+                            'unidad_medida'    => $mpUnidad[$m['id_materia_prima'] ?? 0] ?? 'uds',
+                            'stock'            => (float) ($mpStock[$m['id_materia_prima'] ?? 0] ?? 0),
+                        ])->values()->all(),
+                    ];
+                })->values()->all(),
+            ];
+        })->values()->all();
+
+        return view('produccion.index', compact('producciones', 'productos', 'materiaPrima', 'insumos', 'insumosData', 'productosData'));
     }
 
     // ── Crear (Descontar materia prima al INICIAR) ──────────────────────────────

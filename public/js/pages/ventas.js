@@ -1,7 +1,7 @@
 /**
  * Script de página: ventas.js
  */
-const productosDisponibles = @json($productosActivos);
+const productosDisponibles = window.APP?.productosDisponibles || [];
 
         function openModalEstado(id, estado) {
             document.getElementById('modalIdVenta').value = id;

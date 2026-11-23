@@ -56,19 +56,34 @@
     </div>
 
     <!-- 2. KPI STATS -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <!-- Insumos Registrados -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Entradas Totales -->
         <div class="glass-card rounded-[2.5rem] p-6 relative overflow-hidden group">
             <div class="flex justify-between items-start mb-5 relative z-10">
-                <div class="w-14 h-14 rounded-[1.2rem] bg-teal-50 flex items-center justify-center text-teal-600 text-2xl border border-white/80 shadow-sm group-hover:scale-110 transition-transform">
-                    <i class="fas fa-tags"></i>
+                <div class="w-14 h-14 rounded-[1.2rem] bg-emerald-50 flex items-center justify-center text-emerald-600 text-2xl border border-white/80 shadow-sm group-hover:scale-110 transition-transform">
+                    <i class="fas fa-arrow-down-long"></i>
                 </div>
-                <span class="text-[10px] font-black uppercase tracking-widest text-slate-300">Catálogo</span>
+                <span class="text-[10px] font-black uppercase tracking-widest text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100">Entradas</span>
             </div>
             <div class="relative z-10">
-                <div class="text-4xl font-black text-slate-800 tracking-tighter mb-1">{{ number_format($totalInsumos) }}</div>
-                <div class="text-slate-500 font-bold text-xs uppercase tracking-wider">Insumos Registrados</div>
-                <p class="text-[10px] text-slate-400 mt-1">Etiquetas, bolsas de pacas y tapas activas</p>
+                <div class="text-3xl font-black text-slate-800 tracking-tighter mb-1">+{{ number_format($totalEntradasGlobal) }}</div>
+                <div class="text-slate-500 font-bold text-xs uppercase tracking-wider">Total Entradas</div>
+                <p class="text-[10px] text-slate-400 mt-1">Ingresos históricos de insumos</p>
+            </div>
+        </div>
+
+        <!-- Salidas Totales -->
+        <div class="glass-card rounded-[2.5rem] p-6 relative overflow-hidden group">
+            <div class="flex justify-between items-start mb-5 relative z-10">
+                <div class="w-14 h-14 rounded-[1.2rem] bg-rose-50 flex items-center justify-center text-rose-600 text-2xl border border-white/80 shadow-sm group-hover:scale-110 transition-transform">
+                    <i class="fas fa-arrow-up-long"></i>
+                </div>
+                <span class="text-[10px] font-black uppercase tracking-widest text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-100">Salidas</span>
+            </div>
+            <div class="relative z-10">
+                <div class="text-3xl font-black text-slate-800 tracking-tighter mb-1">-{{ number_format($totalSalidasGlobal) }}</div>
+                <div class="text-slate-500 font-bold text-xs uppercase tracking-wider">Total Salidas</div>
+                <p class="text-[10px] text-slate-400 mt-1">Consumo total en producción</p>
             </div>
         </div>
 
@@ -78,12 +93,12 @@
                 <div class="w-14 h-14 rounded-[1.2rem] bg-sky-50 flex items-center justify-center text-sky-600 text-2xl border border-white/80 shadow-sm group-hover:scale-110 transition-transform">
                     <i class="fas fa-boxes-stacked"></i>
                 </div>
-                <span class="text-[10px] font-black uppercase tracking-widest text-slate-300">Total</span>
+                <span class="text-[10px] font-black uppercase tracking-widest text-sky-600 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-100">Stock Real</span>
             </div>
             <div class="relative z-10">
-                <div class="text-4xl font-black text-slate-800 tracking-tighter mb-1">{{ number_format($totalStock) }}</div>
-                <div class="text-slate-500 font-bold text-xs uppercase tracking-wider">Existencias en Bodega</div>
-                <p class="text-[10px] text-slate-400 mt-1">Suma global de unidades/millares disponibles</p>
+                <div class="text-3xl font-black text-slate-800 tracking-tighter mb-1">{{ number_format($totalStock) }}</div>
+                <div class="text-slate-500 font-bold text-xs uppercase tracking-wider">Stock en Bodega</div>
+                <p class="text-[10px] text-slate-400 mt-1">Suma global de unidades disponibles</p>
             </div>
         </div>
 
@@ -93,15 +108,19 @@
                 <div class="w-14 h-14 rounded-[1.2rem] {{ ($bajoStock + $agotados) > 0 ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600' }} flex items-center justify-center text-2xl border border-white/80 shadow-sm group-hover:scale-110 transition-transform">
                     <i class="fas {{ ($bajoStock + $agotados) > 0 ? 'fa-triangle-exclamation' : 'fa-check-circle' }}"></i>
                 </div>
-                <span class="text-[10px] font-black uppercase tracking-widest text-slate-300">Atención</span>
+                <span class="text-[10px] font-black uppercase tracking-widest text-slate-400">Insumos</span>
             </div>
             <div class="relative z-10">
-                <div class="text-4xl font-black {{ ($bajoStock + $agotados) > 0 ? 'text-amber-600' : 'text-slate-800' }} tracking-tighter mb-1">
-                    {{ $bajoStock + $agotados }}
+                <div class="text-3xl font-black {{ ($bajoStock + $agotados) > 0 ? 'text-amber-600' : 'text-slate-800' }} tracking-tighter mb-1">
+                    {{ $totalInsumos }}
                 </div>
-                <div class="text-slate-500 font-bold text-xs uppercase tracking-wider">Insumos por Reponer</div>
+                <div class="text-slate-500 font-bold text-xs uppercase tracking-wider">Insumos Activos</div>
                 <p class="text-[10px] text-slate-400 mt-1">
-                    {{ $agotados }} agotado(s) · {{ $bajoStock }} bajo el mínimo
+                    @if(($bajoStock + $agotados) > 0)
+                        <strong class="text-amber-600">{{ $agotados }} agotado(s) · {{ $bajoStock }} bajo mínimo</strong>
+                    @else
+                        Todo el inventario en nivel óptimo
+                    @endif
                 </p>
             </div>
         </div>
@@ -137,7 +156,9 @@
                     <tr>
                         <th class="px-8 py-5">Código / Insumo</th>
                         <th class="px-8 py-5">Unidad</th>
-                        <th class="px-8 py-5">Stock Actual</th>
+                        <th class="px-8 py-5 text-emerald-700">Entradas (+)</th>
+                        <th class="px-8 py-5 text-rose-700">Salidas (−)</th>
+                        <th class="px-8 py-5 text-teal-700">Stock Actual (=)</th>
                         <th class="px-8 py-5">Stock Mínimo</th>
                         <th class="px-8 py-5">Costo Unit.</th>
                         <th class="px-8 py-5">Bodega</th>
@@ -148,15 +169,20 @@
                 <tbody class="divide-y divide-slate-100 bg-white" id="insumosBody">
                     @forelse ($materias as $item)
                     @php
-                        $stockVal = (float) $item->stock;
-                        $minVal   = (float) $item->stock_minimo;
+                        $stockVal    = (float) $item->stock;
+                        $minVal      = (float) $item->stock_minimo;
+                        $salidasVal  = (float) ($salidasPorMateria[$item->id_materia_prima] ?? 0);
+                        $entradasVal = (float) ($entradasPorMateria[$item->id_materia_prima] ?? 0);
+                        if ($entradasVal < $stockVal) {
+                            $entradasVal = $stockVal + $salidasVal;
+                        }
                         $esAgotado = $stockVal <= 0;
                         $esBajo    = !$esAgotado && ($stockVal <= $minVal);
 
                         $badgeStock = match(true) {
                             $esAgotado => 'bg-rose-50 text-rose-700 border-rose-200',
                             $esBajo    => 'bg-amber-50 text-amber-700 border-amber-200',
-                            default    => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                            default    => 'bg-teal-50 text-teal-700 border-teal-200',
                         };
 
                         $iconType = match(true) {
@@ -191,6 +217,22 @@
                         <td class="px-8 py-5">
                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs font-bold">
                                 {{ $item->unidad_medida ?? 'Unidades' }}
+                            </span>
+                        </td>
+
+                        <!-- Entradas (+) -->
+                        <td class="px-8 py-5">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black">
+                                <i class="fas fa-arrow-down text-[10px]"></i>
+                                +{{ number_format($entradasVal) }}
+                            </span>
+                        </td>
+
+                        <!-- Salidas (-) -->
+                        <td class="px-8 py-5">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-black">
+                                <i class="fas fa-arrow-up text-[10px]"></i>
+                                -{{ number_format($salidasVal) }}
                             </span>
                         </td>
 
@@ -280,7 +322,7 @@
                     </tr>
                     @empty
                     <tr id="emptyRow">
-                        <td colspan="8" class="px-8 py-20 text-center">
+                        <td colspan="10" class="px-8 py-20 text-center">
                             <div class="w-20 h-20 bg-teal-50 rounded-3xl flex items-center justify-center mx-auto mb-4 text-teal-500 shadow-sm">
                                 <i class="fas fa-tags text-3xl"></i>
                             </div>

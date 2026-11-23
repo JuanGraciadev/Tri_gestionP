@@ -22,12 +22,18 @@ class StoreProductoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nombre' => ['required', 'string', 'max:100'],
-            'precio' => ['required', 'numeric', 'min:0'],
-            'id_categoria' => ['required', 'exists:categoria,id_categoria'],
-            'retornable' => ['nullable', 'boolean'],
-            'stock_minimo' => ['nullable', 'integer', 'min:0'],
-            'img_file' => ['nullable', 'image', 'mimes:jpeg,png,webp,gif,jpg', 'max:5120'],
+            'nombre'                 => ['required', 'string', 'max:100'],
+            'precio'                 => ['required', 'numeric', 'min:0'],
+            'id_categoria'           => ['required', 'exists:categoria,id_categoria'],
+            'retornable'             => ['nullable', 'boolean'],
+            'stock_minimo'           => ['nullable', 'integer', 'min:0'],
+            'img_file'               => ['nullable', 'image', 'mimes:jpeg,png,webp,gif,jpg', 'max:5120'],
+            'tiene_presentacion'     => ['nullable'],
+            'presentacion_nombre'    => ['nullable', 'string', 'max:120'],
+            'presentacion_unidades'  => ['nullable', 'integer', 'min:1'],
+            'presentacion_precio'    => ['nullable', 'numeric', 'min:0'],
+            'materiales_unidad'      => ['nullable', 'array'],
+            'materiales_paca'        => ['nullable', 'array'],
         ];
     }
 

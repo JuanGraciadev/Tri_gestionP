@@ -1,6 +1,6 @@
 /**
  * catalogo.js — Catálogo de cliente
- * El carrito vive en /carrito (checkout). Aquí solo se agrega y se redirige.
+ * Soporta compra por Unidad y por Paca (presentación comercial).
  */
 const CSRF = window.APP?.csrf || document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
@@ -16,8 +16,24 @@ function actualizarBadge(count) {
     }
 }
 
-// ── Agregar al carrito y redirigir al checkout ───────────────────────────────
+// ── Agregar al carrito (Unidad o Paca) ──────────────────────────────────────
 function agregarAlCarrito(idProducto, nombre) {
+    const selectEl = document.getElementById('modo-' + idProducto);
+    const params   = { id_producto: idProducto, cantidad: 1 };
+
+    let textoItem = nombre;
+
+    if (selectEl) {
+        const opt    = selectEl.options[selectEl.selectedIndex];
+        const presId = opt.dataset.presId;
+
+        if (presId) {
+            // Es una paca
+            params.id_presentacion = presId;
+            textoItem = opt.dataset.nombre || opt.text.trim();
+        }
+    }
+
     fetch(window.APP.rutas.carritoAgregar, {
         method: 'POST',
         headers: {
@@ -25,7 +41,7 @@ function agregarAlCarrito(idProducto, nombre) {
             'X-CSRF-TOKEN': CSRF,
             'Accept': 'application/json'
         },
-        body: new URLSearchParams({ id_producto: idProducto, cantidad: 1 })
+        body: new URLSearchParams(params)
     })
     .then(r => r.json())
     .then(data => {
@@ -34,7 +50,7 @@ function agregarAlCarrito(idProducto, nombre) {
             Swal.fire({
                 icon: 'success',
                 title: '¡Añadido!',
-                text: nombre + ' se agregó al carrito.',
+                text: textoItem + ' se agregó al carrito.',
                 confirmButtonColor: '#009ee3',
                 confirmButtonText: 'Ver Carrito',
                 showCancelButton: true,
@@ -46,7 +62,7 @@ function agregarAlCarrito(idProducto, nombre) {
                 }
             });
         } else {
-            Swal.fire({ icon: 'warning', title: 'Atención', text: data.msg, confirmButtonColor: '#009ee3' });
+            Swal.fire({ icon: 'warning', title: 'Atención', text: data.msg, confirmButtonColor: '#009ee3', customClass: { popup: 'rounded-[2rem] font-outfit' } });
         }
     })
     .catch(() => {
@@ -54,16 +70,51 @@ function agregarAlCarrito(idProducto, nombre) {
     });
 }
 
-// ── Cargar badge al iniciar la página ────────────────────────────────────────
+// ── Actualizar etiqueta de ahorro al cambiar el selector ─────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-    if (!window.APP?.rutas?.carritoObtener) return;
-    fetch(window.APP.rutas.carritoObtener)
-        .then(r => r.json())
-        .then(data => {
-            if (data.ok && data.carrito) {
-                const total = data.carrito.reduce((acc, i) => acc + i.cantidad, 0);
-                actualizarBadge(total);
+
+    // Badge inicial
+    if (window.APP?.rutas?.carritoObtener) {
+        fetch(window.APP.rutas.carritoObtener)
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok && data.carrito) {
+                    const total = data.carrito.reduce((acc, i) => acc + i.cantidad, 0);
+                    actualizarBadge(total);
+                }
+            })
+            .catch(() => {});
+    }
+
+    // Escuchar cambios en los selectores de presentación
+    document.querySelectorAll('[id^="modo-"]').forEach(sel => {
+        const idProducto = sel.id.replace('modo-', '');
+        const ahorroEl   = document.getElementById('ahorro-' + idProducto);
+
+        sel.addEventListener('change', () => {
+            const opt    = sel.options[sel.selectedIndex];
+            const presId = opt.dataset.presId;
+
+            if (!ahorroEl) return;
+
+            if (presId) {
+                const precioPaca    = parseFloat(opt.dataset.precio);
+                const unidades      = parseInt(opt.dataset.unidades, 10);
+                // Precio de referencia por unidad (tomado de la primera opción)
+                const precioUnidad  = parseFloat(sel.options[0].dataset.precio);
+                const precioNormal  = precioUnidad * unidades;
+                const ahorro        = precioNormal - precioPaca;
+
+                if (ahorro > 0.01) {
+                    ahorroEl.querySelector('span').textContent =
+                        'Ahorras $' + ahorro.toFixed(2) + ' comprando esta paca';
+                    ahorroEl.classList.remove('hidden');
+                } else {
+                    ahorroEl.classList.add('hidden');
+                }
+            } else {
+                ahorroEl.classList.add('hidden');
             }
-        })
-        .catch(() => {});
+        });
+    });
 });

@@ -161,14 +161,14 @@
         }
 
         .meta-table td {
-            padding: 1.5px 0;
+            padding: 2px 0;
             vertical-align: top;
         }
 
         .meta-label {
             color: #64748b;
             font-weight: bold;
-            width: 32%;
+            width: 28%;
         }
 
         .meta-value {
@@ -190,12 +190,12 @@
             font-size: 10px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
-            padding: 4px 0;
-            border-bottom: 1px solid #0f172a;
+            padding: 5px 2px;
+            border-bottom: 1.5px solid #0f172a;
         }
 
         .items-table td {
-            padding: 4px 0;
+            padding: 4px 2px;
             vertical-align: top;
         }
 
@@ -217,21 +217,35 @@
         .total-highlight {
             font-family: 'Outfit', sans-serif;
             font-weight: 900;
-            font-size: 16px;
+            font-size: 15px;
             color: #0f172a;
-            border-top: 1px dashed #94a3b8;
-            padding-top: 4px !important;
+            border-top: 1.5px dashed #94a3b8;
+            padding-top: 6px !important;
         }
 
         .badge-pos {
             display: inline-block;
-            padding: 2px 8px;
+            padding: 1.5px 6px;
             border-radius: 4px;
-            font-weight: bold;
-            font-size: 10px;
+            font-weight: 800;
+            font-size: 9.5px;
             text-transform: uppercase;
             border: 1px solid #cbd5e1;
-            margin-top: 2px;
+            margin-left: 4px;
+            vertical-align: middle;
+        }
+
+        .qr-wrapper {
+            margin: 12px auto 8px auto;
+            text-align: center;
+        }
+
+        .qr-box {
+            display: inline-block;
+            padding: 8px;
+            background: #ffffff;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
         }
 
         .barcode {
@@ -252,7 +266,7 @@
                 #ffffff 5px,
                 #ffffff 7px
             );
-            height: 32px;
+            height: 28px;
             width: 80%;
         }
 
@@ -307,13 +321,16 @@
     <div class="pos-ticket">
         <!-- Encabezado de la empresa -->
         <div class="ticket-center">
-            <div class="brand-title">TRIGESTION</div>
-            <div class="brand-subtitle">Agua Purificada Premium · Moova</div>
+            <div style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #e0f2fe; color: #0284c7; margin-bottom: 4px; font-size: 16px;">
+                <i class="fas fa-droplet"></i>
+            </div>
+            <div class="brand-title">Moova!</div>
+            <div class="brand-subtitle">Agua Purificada · Moova</div>
             <div class="company-info">
-                NIT: 900.842.195-3 · Régimen Simplificado<br>
-                Planta de Purificación y Distribución<br>
-                Tel: (+57) 310 456 7890 · info@trigestion.com<br>
-                Bogotá D.C., Colombia
+                NIT: 900.842.195-3 · Régimen Tributario<br>
+                Planta de Purificación y Distribución Moova!<br>
+                Tel: (+57) 322 851 8645 · info@trigestion.com<br>
+                Campoalegre-Huila, Colombia
             </div>
         </div>
 
@@ -321,8 +338,8 @@
 
         <!-- Título del comprobante -->
         <div class="ticket-center">
-            <div class="ticket-title">FACTURA DE VENTA POS</div>
-            <div style="font-weight: bold; font-size: 13px;">No. POS-{{ str_pad($venta->id_venta, 6, '0', STR_PAD_LEFT) }}</div>
+            <div class="ticket-title">FACTURA DE VENTA</div>
+            <div style="font-weight: bold; font-size: 13px; color: #0369a1;">No. POS-{{ str_pad($venta->id_venta, 6, '0', STR_PAD_LEFT) }}</div>
         </div>
 
         <div class="dashed-line"></div>
@@ -335,7 +352,7 @@
             </tr>
             <tr>
                 <td class="meta-label">CAJERO:</td>
-                <td class="meta-value">{{ $venta->usuario->nombres ?? $venta->usuario->name ?? 'Caja Principal' }}</td>
+                <td class="meta-value">Administrador</td>
             </tr>
             <tr>
                 <td class="meta-label">CLIENTE:</td>
@@ -351,19 +368,23 @@
                 <td class="meta-label">PAGO:</td>
                 <td class="meta-value">
                     {{ strtoupper($venta->metodo_pago ?? 'Efectivo') }}
-                    <span class="badge-pos">{{ $venta->estado_pago ?? 'Confirmado' }}</span>
+                    <span class="badge-pos" style="background: #ecfdf5; color: #047857; border-color: #a7f3d0;">
+                        {{ $venta->estado_pago ?? 'Confirmado' }}
+                    </span>
                 </td>
             </tr>
             <tr>
                 <td class="meta-label">ESTADO:</td>
                 <td class="meta-value">
-                    <span class="badge-pos" style="background:#f1f5f9;">{{ strtoupper($venta->estado ?? 'Entregado') }}</span>
+                    <span class="badge-pos" style="background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; margin-left: 0;">
+                        {{ strtoupper($venta->estado ?? 'Entregado') }}
+                    </span>
                 </td>
             </tr>
             @if(!empty($venta->notas))
             <tr>
                 <td class="meta-label">NOTAS:</td>
-                <td class="meta-value" style="font-style: italic;">{{ $venta->notas }}</td>
+                <td class="meta-value" style="font-style: italic; color: #64748b;">{{ $venta->notas }}</td>
             </tr>
             @endif
         </table>
@@ -374,10 +395,10 @@
         <table class="items-table">
             <thead>
                 <tr>
-                    <th style="text-align: left; width: 45%;">PRODUCTO</th>
-                    <th style="text-align: center; width: 15%;">CANT</th>
-                    <th style="text-align: right; width: 20%;">PRECIO</th>
-                    <th style="text-align: right; width: 20%;">TOTAL</th>
+                    <th style="text-align: left; width: 38%; padding: 4px 2px;">PRODUCTO</th>
+                    <th style="text-align: center; width: 14%; padding: 4px 2px;">CANT</th>
+                    <th style="text-align: right; width: 24%; padding: 4px 4px 4px 2px;">PRECIO</th>
+                    <th style="text-align: right; width: 24%; padding: 4px 2px 4px 4px;">TOTAL</th>
                 </tr>
             </thead>
             <tbody>
@@ -389,10 +410,10 @@
                     $subt = $cant * $pUnit;
                 @endphp
                 <tr>
-                    <td class="item-name">{{ $prodNombre }}</td>
-                    <td style="text-align: center; font-weight: bold;">{{ $cant }}</td>
-                    <td class="ticket-right">${{ number_format($pUnit, 2) }}</td>
-                    <td class="ticket-right" style="font-weight: bold;">${{ number_format($subt, 2) }}</td>
+                    <td class="item-name" style="padding: 4px 2px; word-break: break-word;">{{ $prodNombre }}</td>
+                    <td style="text-align: center; font-weight: bold; padding: 4px 2px;">{{ $cant }}</td>
+                    <td class="ticket-right" style="padding: 4px 4px 4px 2px; white-space: nowrap;">${{ number_format($pUnit, 2) }}</td>
+                    <td class="ticket-right" style="font-weight: bold; padding: 4px 2px 4px 4px; white-space: nowrap;">${{ number_format($subt, 2) }}</td>
                 </tr>
                 @endforeach
             </tbody>
@@ -419,8 +440,8 @@
                 <td class="ticket-right">$0.00</td>
             </tr>
             <tr class="total-highlight">
-                <td style="font-size: 15px;">TOTAL A PAGAR:</td>
-                <td class="ticket-right" style="font-size: 17px; font-weight: 900; color: #0369a1;">
+                <td style="font-size: 14px; font-weight: 900; padding: 6px 0;">TOTAL A PAGAR:</td>
+                <td class="ticket-right" style="font-size: 17px; font-weight: 900; color: #0284c7; padding: 6px 0;">
                     ${{ number_format($totalVenta, 2) }}
                 </td>
             </tr>
@@ -428,7 +449,26 @@
 
         <div class="double-line"></div>
 
-        <!-- Código de barras simulado / Pie de comprobante -->
+        <!-- CÓDIGO QR DE AUTENTICIDAD Y VALIDACIÓN -->
+        <div class="ticket-center" style="margin: 14px 0 8px 0;">
+            <div class="qr-box">
+                <div id="pos-qrcode" style="display: flex; justify-content: center;"></div>
+                <img id="pos-qrcode-img"
+                     src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=2&data={{ urlencode(route('ventas.factura', $venta->id_venta)) }}"
+                     alt="QR Validación"
+                     style="width: 120px; height: 120px; display: block; margin: 0 auto;" />
+            </div>
+            <div style="font-size: 9px; font-weight: 900; letter-spacing: 1px; color: #334155; margin-top: 6px; text-transform: uppercase;">
+                Validación Digital · DIAN / Trigestion
+            </div>
+            <div style="font-size: 8px; color: #64748b; letter-spacing: 0.5px; margin-top: 1px;">
+                Escanea para verificar la autenticidad del comprobante
+            </div>
+        </div>
+
+        <div class="dashed-line"></div>
+
+        <!-- Código de barras y pie de comprobante -->
         <div class="ticket-center">
             <div class="barcode"></div>
             <div style="font-size: 9px; letter-spacing: 2px; color: #64748b; margin-bottom: 6px;">
@@ -438,19 +478,40 @@
             <div class="footer-note">
                 <strong>¡GRACIAS POR SU COMPRA!</strong><br>
                 Conserve este comprobante para seguimiento, garantías o devolución de envases retornables.<br>
-                <em>Tri-gestión POS · Sistema de Purificación de Agua</em>
+                <em>Moova! · Sistema de Purificación de Agua</em>
             </div>
         </div>
     </div>
 
+    <!-- Librería QRCode.js con fallback automático -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script>
-        // Auto-lanzar diálogo de impresión si se especifica ?print=1 o directamente al abrir
+        // Renderizar QR interactivo local o mantener el fallback si no hay CDN
+        try {
+            if (typeof QRCode !== 'undefined') {
+                const qrTarget = document.getElementById("pos-qrcode");
+                const qrImg = document.getElementById("pos-qrcode-img");
+                new QRCode(qrTarget, {
+                    text: "{{ route('ventas.factura', $venta->id_venta) }}",
+                    width: 120,
+                    height: 120,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                if (qrImg) qrImg.style.display = "none";
+            }
+        } catch (e) {
+            console.log("QRCode inicializado con imagen de respaldo");
+        }
+
+        // Auto-lanzar diálogo de impresión si se especifica ?print=1 o ?autoprint=1
         window.addEventListener('load', function() {
             const params = new URLSearchParams(window.location.search);
             if (params.get('print') === '1' || params.get('autoprint') === '1') {
                 setTimeout(function() {
                     window.print();
-                }, 300);
+                }, 400);
             }
         });
     </script>

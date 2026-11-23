@@ -142,9 +142,22 @@
 
                                 <!-- Content -->
                                 <div class="p-5 flex-1 flex flex-col bg-white">
-                                    <h3 class="text-base font-black text-slate-800 leading-tight mb-4 line-clamp-2 group-hover:text-sky-600 transition-colors flex-1">
+                                    <h3 class="text-base font-black text-slate-800 leading-tight mb-3 line-clamp-2 group-hover:text-sky-600 transition-colors flex-1">
                                         {{ $p->nombre }}
                                     </h3>
+
+                                    <!-- Presentación comercial si existe -->
+                                    @if ($p->presentaciones->isNotEmpty())
+                                    <div class="mb-3 px-3.5 py-2 rounded-2xl bg-sky-50/80 border border-sky-100 flex items-center justify-between text-xs font-bold text-sky-700">
+                                        <span class="flex items-center gap-2 truncate">
+                                            <i class="fas fa-boxes-stacked text-sky-500"></i>
+                                            <span class="truncate">{{ $p->presentaciones->first()->nombre }}</span>
+                                        </span>
+                                        <span class="px-2 py-0.5 rounded-full bg-white text-[10px] font-black border border-sky-200 shrink-0 shadow-xs">
+                                            {{ $p->presentaciones->first()->unidades_por_paca }} uds
+                                        </span>
+                                    </div>
+                                    @endif
 
                                     <div class="flex items-center gap-2 mt-auto">
                                         <!-- Edit button -->
@@ -200,8 +213,8 @@
 
     <!-- ── Modal Crear Producto ──────────────────────────────────────────────── -->
     <div id="modalCrear" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden z-[100] flex items-center justify-center p-4 overflow-y-auto opacity-0 transition-opacity duration-300">
-        <div class="glass-card rounded-[2.5rem] w-full max-w-xl overflow-hidden my-8 transform scale-95 transition-transform duration-300 border border-white shadow-[0_30px_60px_rgba(0,0,0,0.15)]" id="modalCrearContent">
-            <div class="relative p-8 overflow-hidden bg-gradient-to-r from-sky-500 to-indigo-600">
+        <div class="glass-card rounded-[2.5rem] w-full max-w-4xl overflow-hidden my-8 transform scale-95 transition-transform duration-300 border border-white shadow-[0_30px_60px_rgba(0,0,0,0.15)] max-h-[92vh] flex flex-col bg-white" id="modalCrearContent">
+            <div class="relative p-6 sm:p-8 overflow-hidden bg-gradient-to-r from-sky-500 to-indigo-600 shrink-0">
                 <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
                 <div class="relative z-10 flex justify-between items-center">
                     <div class="flex items-center gap-4">
@@ -210,7 +223,7 @@
                         </div>
                         <div>
                             <h3 class="text-2xl font-extrabold text-white tracking-tight">Nuevo Producto</h3>
-                            <p class="text-white/70 text-sm font-medium mt-0.5">Agrega un artículo al catálogo</p>
+                            <p class="text-white/70 text-sm font-medium mt-0.5">Configura el producto, su presentación en pacas y las materias primas a utilizar</p>
                         </div>
                     </div>
                     <button type="button" onclick="closeModalAnim('modalCrear','modalCrearContent')" class="w-10 h-10 rounded-full bg-white/20 text-white hover:bg-white hover:text-rose-500 transition-all border border-white/30 flex items-center justify-center cursor-pointer">
@@ -218,27 +231,27 @@
                     </button>
                 </div>
             </div>
-            <form action="{{ route('productos.store') }}" method="POST" enctype="multipart/form-data" class="p-8 space-y-5">
+            <form action="{{ route('productos.store') }}" method="POST" enctype="multipart/form-data" class="p-6 sm:p-8 space-y-6 overflow-y-auto flex-1">
                 @csrf
                 <div class="space-y-2">
-                    <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Nombre del Producto</label>
+                    <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Nombre del Producto *</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400"><i class="fas fa-tag text-sm"></i></span>
-                        <input type="text" name="nombre" required placeholder="Ej. Garrafón 20L"
+                        <input type="text" name="nombre" id="create_nombre" required placeholder="Ej. Botella de Agua 500ml"
                             class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:ring-4 focus:ring-sky-500/10 focus:border-sky-400 outline-none transition-all font-medium text-slate-700 placeholder:text-slate-300">
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="space-y-2">
-                        <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Precio ($)</label>
+                        <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Precio Unitario ($) *</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400 font-bold text-sm">$</span>
-                            <input type="number" name="precio" required min="0" step="0.01" placeholder="0.00"
+                            <input type="number" name="precio" id="create_precio" required min="0" step="0.01" placeholder="0.00"
                                 class="w-full pl-8 pr-4 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:ring-4 focus:ring-sky-500/10 focus:border-sky-400 outline-none transition-all font-medium text-slate-700">
                         </div>
                     </div>
                     <div class="space-y-2">
-                        <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Categoría</label>
+                        <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Categoría *</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400 z-10"><i class="fas fa-folder text-sm"></i></span>
                             <i class="fas fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10 text-xs"></i>
@@ -280,6 +293,52 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- ── SECCIÓN: PRESENTACIÓN EN PACAS (toggle, oculto por defecto) ── -->
+                <div class="pt-4 border-t border-slate-100 space-y-4">
+                    <div class="flex items-center justify-between p-4 rounded-2xl bg-sky-50/70 border border-sky-100">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center font-bold text-base shadow-sm">
+                                <i class="fas fa-boxes-stacked"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-black text-slate-800">¿Maneja Presentación en Pacas?</h4>
+                                <p class="text-[11px] text-slate-500">Activa si este producto se vende en pacas (ej. Paca x 18, x 24)</p>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" name="tiene_presentacion" value="1" id="create_tiene_presentacion"
+                                   onchange="togglePresentacionSection('create_presentacion_fields', this.checked)"
+                                   class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-500"></div>
+                        </label>
+                    </div>
+
+                    <div id="create_presentacion_fields" class="space-y-4 bg-slate-50/50 p-5 rounded-2xl border border-slate-200/80 hidden">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="sm:col-span-2 space-y-1.5">
+                                <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Nombre de la Presentación</label>
+                                <input type="text" name="presentacion_nombre" id="create_presentacion_nombre" placeholder="Ej: Paca x 18"
+                                       class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-sky-400">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Unidades / Paca *</label>
+                                <input type="number" name="presentacion_unidades" id="create_presentacion_unidades" value="18" min="1" step="1"
+                                       oninput="actualizarSugerenciaPrecio('create')"
+                                       class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-black text-sky-600 text-center outline-none focus:border-sky-400">
+                            </div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Precio Venta por Paca ($)</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 font-bold text-xs">$</span>
+                                <input type="number" name="presentacion_precio" id="create_presentacion_precio" min="0" step="0.01" placeholder="Calculado automáticamente si está vacío"
+                                       class="w-full pl-8 pr-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-sky-400">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
                     <button type="button" onclick="closeModalAnim('modalCrear','modalCrearContent')" class="px-6 py-3.5 rounded-xl text-slate-500 font-bold hover:bg-slate-100 transition-colors cursor-pointer">Cancelar</button>
                     <button type="submit" class="bg-gradient-to-r from-sky-500 to-indigo-600 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-sky-500/30 transition-all transform active:scale-95 hover:-translate-y-0.5 flex items-center gap-2 cursor-pointer">
@@ -292,8 +351,8 @@
 
     <!-- ── Modal Editar Producto ──────────────────────────────────────────────── -->
     <div id="modalEditar" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden z-[100] flex items-center justify-center p-4 overflow-y-auto opacity-0 transition-opacity duration-300">
-        <div class="glass-card rounded-[2.5rem] w-full max-w-xl overflow-hidden my-8 transform scale-95 transition-transform duration-300 border border-white shadow-[0_30px_60px_rgba(0,0,0,0.15)]" id="modalEditarContent">
-            <div class="relative p-8 overflow-hidden bg-gradient-to-r from-slate-800 to-slate-700">
+        <div class="glass-card rounded-[2.5rem] w-full max-w-4xl overflow-hidden my-8 transform scale-95 transition-transform duration-300 border border-white shadow-[0_30px_60px_rgba(0,0,0,0.15)] max-h-[92vh] flex flex-col bg-white" id="modalEditarContent">
+            <div class="relative p-6 sm:p-8 overflow-hidden bg-gradient-to-r from-slate-800 to-slate-700 shrink-0">
                 <div class="absolute -top-10 -right-10 w-40 h-40 bg-sky-500/20 rounded-full blur-2xl"></div>
                 <div class="relative z-10 flex justify-between items-center">
                     <div class="flex items-center gap-4">
@@ -302,7 +361,7 @@
                         </div>
                         <div>
                             <h3 class="text-2xl font-extrabold text-white tracking-tight">Editar Producto</h3>
-                            <p class="text-white/60 text-sm font-medium mt-0.5" id="editProductoSubtitle">Modifica los detalles del producto</p>
+                            <p class="text-white/60 text-sm font-medium mt-0.5" id="editProductoSubtitle">Modifica los detalles del producto y sus presentaciones</p>
                         </div>
                     </div>
                     <button type="button" onclick="closeModalAnim('modalEditar','modalEditarContent')" class="w-10 h-10 rounded-full bg-white/10 text-white hover:bg-white hover:text-rose-500 transition-all border border-white/20 flex items-center justify-center cursor-pointer">
@@ -310,12 +369,12 @@
                     </button>
                 </div>
             </div>
-            <form id="formEditar" method="POST" enctype="multipart/form-data" class="p-8 space-y-5">
+            <form id="formEditar" method="POST" enctype="multipart/form-data" class="p-6 sm:p-8 space-y-6 overflow-y-auto flex-1">
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="img_actual" id="edit_img_actual">
                 <div class="space-y-2">
-                    <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Nombre del Producto</label>
+                    <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Nombre del Producto *</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400"><i class="fas fa-tag text-sm"></i></span>
                         <input type="text" name="nombre" id="edit_nombre" required
@@ -324,7 +383,7 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="space-y-2">
-                        <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Precio ($)</label>
+                        <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Precio Unitario ($) *</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400 font-bold text-sm">$</span>
                             <input type="number" name="precio" id="edit_precio" required min="0" step="0.01"
@@ -332,7 +391,7 @@
                         </div>
                     </div>
                     <div class="space-y-2">
-                        <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Categoría</label>
+                        <label class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Categoría *</label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-slate-400 z-10"><i class="fas fa-folder text-sm"></i></span>
                             <i class="fas fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none z-10 text-xs"></i>
@@ -374,6 +433,52 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- ── SECCIÓN: PRESENTACIÓN EN PACAS (EDIT) ── -->
+                <div class="pt-4 border-t border-slate-100 space-y-4">
+                    <div class="flex items-center justify-between p-4 rounded-2xl bg-sky-50/70 border border-sky-100">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-sky-500 text-white flex items-center justify-center font-bold text-base shadow-sm">
+                                <i class="fas fa-boxes-stacked"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-black text-slate-800">¿Maneja Presentación en Pacas?</h4>
+                                <p class="text-[11px] text-slate-500">Activa si este producto se vende en pacas (ej. Paca x 18, x 24)</p>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" name="tiene_presentacion" value="1" id="edit_tiene_presentacion"
+                                   onchange="togglePresentacionSection('edit_presentacion_fields', this.checked)"
+                                   class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-sky-500"></div>
+                        </label>
+                    </div>
+
+                    <div id="edit_presentacion_fields" class="space-y-4 bg-slate-50/50 p-5 rounded-2xl border border-slate-200/80 hidden">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="sm:col-span-2 space-y-1.5">
+                                <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Nombre de la Presentación</label>
+                                <input type="text" name="presentacion_nombre" id="edit_presentacion_nombre" placeholder="Ej: Paca x 18"
+                                       class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-sky-400">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Unidades / Paca *</label>
+                                <input type="number" name="presentacion_unidades" id="edit_presentacion_unidades" value="18" min="1" step="1"
+                                       oninput="actualizarSugerenciaPrecio('edit')"
+                                       class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-black text-sky-600 text-center outline-none focus:border-sky-400">
+                            </div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Precio Venta por Paca ($)</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 font-bold text-xs">$</span>
+                                <input type="number" name="presentacion_precio" id="edit_presentacion_precio" min="0" step="0.01" placeholder="Calculado automáticamente si está vacío"
+                                       class="w-full pl-8 pr-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-sky-400">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
                     <button type="button" onclick="closeModalAnim('modalEditar','modalEditarContent')" class="px-6 py-3.5 rounded-xl text-slate-500 font-bold hover:bg-slate-100 transition-colors cursor-pointer">Cancelar</button>
                     <button type="submit" class="bg-gradient-to-r from-sky-500 to-indigo-600 text-white px-8 py-3.5 rounded-xl font-bold shadow-lg shadow-sky-500/30 transition-all transform active:scale-95 hover:-translate-y-0.5 flex items-center gap-2 cursor-pointer">
@@ -390,6 +495,8 @@
     window.APP = window.APP || {};
     window.APP.rutas = window.APP.rutas || {};
     window.APP.rutas.updateProducto = '{{ route('productos.update', ':id') }}';
+    window.APP.materiasPrimas = @json($materiasPrimas);
+    window.APP.csrfToken = '{{ csrf_token() }}';
 </script>
 <script src="{{ asset('js/pages/productos.js') }}"></script>
 @endpush

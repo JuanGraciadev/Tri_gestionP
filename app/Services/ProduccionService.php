@@ -22,20 +22,54 @@ class ProduccionService
     public function iniciarProduccion(array $data, int $idUsuario): Produccion
     {
         return DB::transaction(function () use ($data, $idUsuario) {
+            $modalidad = strtoupper($data['modalidad'] ?? 'UNIDADES');
+            $idProducto = (int) $data['id_producto'];
+            $producto = \App\Models\Producto::findOrFail($idProducto);
 
-            // ── 1. Descontar inventario_materia_prima (envases/garrafones) ──────────
+            $idPresentacion = !empty($data['id_presentacion']) ? (int) $data['id_presentacion'] : null;
+            $presentacion = null;
+            $nombrePresentacion = '';
+            $cantidadPacas = null;
+            $unidadesPorPaca = 1;
+            $unidadesFabricadas = 0;
+
+            if ($modalidad === 'PACAS') {
+                if ($idPresentacion) {
+                    $presentacion = \App\Models\PresentacionProducto::where('id_presentacion', $idPresentacion)
+                        ->where('activo', true)
+                        ->first();
+                } else {
+                    $presentacion = \App\Models\PresentacionProducto::where('id_producto', $idProducto)
+                        ->where('activo', true)
+                        ->first();
+                }
+
+                if (!$presentacion) {
+                    throw new \RuntimeException("El producto \"{$producto->nombre}\" no tiene una presentación en pacas configurada.");
+                }
+
+                $cantidadPacas      = max(1, (int) ($data['cantidad_pacas'] ?? 1));
+                $unidadesPorPaca    = max(1, (int) $presentacion->unidades_por_paca);
+                $unidadesFabricadas = $cantidadPacas * $unidadesPorPaca;
+                $nombrePresentacion = $presentacion->nombre;
+            } else {
+                $modalidad          = 'UNIDADES';
+                $unidadesFabricadas = max(1, (int) $data['cantidad']);
+            }
+
+            // ── 1. Descontar inventario_materia_prima (envases/garrafones si fue seleccionado) ──────────
             if (!empty($data['id_inventario_materia'])) {
                 /** @var InventarioMateriaPrima $mp */
                 $mp = InventarioMateriaPrima::where('id_inventario_materia', $data['id_inventario_materia'])
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                if ((int) $mp->ingreso < (int) $data['cantidad']) {
-                    throw new \RuntimeException("Materia prima insuficiente en el lote seleccionado. Disponible: {$mp->ingreso}, requerido: {$data['cantidad']}.");
+                if ((int) $mp->ingreso < $unidadesFabricadas) {
+                    throw new \RuntimeException("Materia prima insuficiente en el lote seleccionado. Disponible: {$mp->ingreso}, requerido: {$unidadesFabricadas}.");
                 }
 
                 $stockAnterior = (int) $mp->ingreso;
-                $mp->ingreso   = (int) $mp->ingreso - (int) $data['cantidad'];
+                $mp->ingreso   = (int) $mp->ingreso - $unidadesFabricadas;
                 $mp->save();
 
                 MovimientoInventario::registrar(
@@ -43,45 +77,102 @@ class ProduccionService
                     $mp->id_inventario_materia,
                     ($mp->detalle->tipo_envase ?? 'Materia Prima') . ' - Lote ' . ($mp->detalle->lote->codigo_lote ?? ''),
                     MovimientoInventario::TIPO_SALIDA,
-                    (float) $data['cantidad'],
+                    (float) $unidadesFabricadas,
                     (float) $stockAnterior,
                     (float) $mp->ingreso,
                     'PRODUCCION',
                     $idUsuario,
                     null,
-                    'Salida de materia prima al iniciar producción'
+                    "Salida de envases en producción #{$data['lote_produccion']}: {$unidadesFabricadas} unidades"
                 );
             }
 
-            // ── 2. Descontar insumos (etiquetas, tapas, bolsas) según receta ───────
-            $receta = $data['receta'] ?? [];   // [ ['id_materia_prima'=>X,'cantidad_por_unidad'=>Y], ... ]
+            // ── 2. Consolidar insumos de la presentación y/o receta manual ───────
+            $consumosPorMateria = []; // [ id_materia_prima => total_requerido ]
+
+            if ($modalidad === 'PACAS' && $presentacion) {
+                // Insumos por cada unidad (botella/bolsa, tapa, etiqueta)
+                $materialesUnidad = $presentacion->materiales_por_unidad ?? [];
+                foreach ($materialesUnidad as $m) {
+                    $idMp     = (int) ($m['id_materia_prima'] ?? 0);
+                    $cantUnit = (float) ($m['cantidad'] ?? 0);
+                    if ($idMp > 0 && $cantUnit > 0) {
+                        $consumosPorMateria[$idMp] = ($consumosPorMateria[$idMp] ?? 0) + ($cantUnit * $unidadesFabricadas);
+                    }
+                }
+
+                // Insumos adicionales por cada paca (bolsa exterior, termoencogible, etc.)
+                $materialesPaca = $presentacion->materiales_por_paca ?? [];
+                foreach ($materialesPaca as $m) {
+                    $idMp     = (int) ($m['id_materia_prima'] ?? 0);
+                    $cantPaca = (float) ($m['cantidad'] ?? 0);
+                    if ($idMp > 0 && $cantPaca > 0) {
+                        $consumosPorMateria[$idMp] = ($consumosPorMateria[$idMp] ?? 0) + ($cantPaca * $cantidadPacas);
+                    }
+                }
+            }
+
+            // Receta manual o insumos especificados por el usuario desde el formulario
+            $recetaManual = $data['receta'] ?? [];
+            foreach ($recetaManual as $item) {
+                $idInsumo = (int) ($item['id_materia_prima'] ?? 0);
+                $cant     = (float) ($item['cantidad'] ?? $item['cantidad_por_unidad'] ?? 0);
+                $tipo     = $item['tipo'] ?? ($modalidad === 'PACAS' ? 'por_paca' : 'total');
+
+                if ($idInsumo > 0 && $cant > 0) {
+                    $consumoItem = 0;
+                    if ($tipo === 'por_paca' && $modalidad === 'PACAS') {
+                        $consumoItem = $cant * $cantidadPacas;
+                    } elseif ($tipo === 'por_unidad') {
+                        $consumoItem = $cant * $unidadesFabricadas;
+                    } else {
+                        // Total directo
+                        $consumoItem = $cant;
+                    }
+
+                    $consumosPorMateria[$idInsumo] = ($consumosPorMateria[$idInsumo] ?? 0) + $consumoItem;
+                }
+            }
+
+            // Si es por unidades y el producto tiene receta_base configurada (ej. Garrafones consumen tapas, termoencogibles...)
+            if ($modalidad === 'UNIDADES' && !empty($producto->receta_base)) {
+                foreach ($producto->receta_base as $rb) {
+                    $idMp = (int) ($rb['id_materia_prima'] ?? 0);
+                    $cant = (float) ($rb['cantidad'] ?? 0);
+                    if ($idMp > 0 && $cant > 0) {
+                        $consumosPorMateria[$idMp] = ($consumosPorMateria[$idMp] ?? 0) + ($cant * $unidadesFabricadas);
+                    }
+                }
+            }
+
+            // ── 3. Validar y descontar stock de cada Materia Prima ───────
             $materialesConsumidos = [];
+            foreach ($consumosPorMateria as $idInsumo => $totalConsumo) {
+                if ($totalConsumo <= 0) continue;
 
-            foreach ($receta as $item) {
-                $idInsumo  = (int) ($item['id_materia_prima'] ?? 0);
-                $cantPorUd = (float) ($item['cantidad_por_unidad'] ?? 0);
-
-                if ($idInsumo <= 0 || $cantPorUd <= 0) continue;
-
-                $totalConsumo = $cantPorUd * (int) $data['cantidad'];
-
-                /** @var MateriaPrima $insumo */
+                /** @var MateriaPrima|null $insumo */
                 $insumo = MateriaPrima::where('id_materia_prima', $idInsumo)
                     ->where('estado', true)
                     ->lockForUpdate()
                     ->first();
 
-                if (!$insumo) continue;
+                if (!$insumo) {
+                    throw new \RuntimeException("Materia prima #{$idInsumo} no encontrada o inactiva.");
+                }
 
                 if ((float) $insumo->stock < $totalConsumo) {
                     throw new \RuntimeException(
-                        "Stock insuficiente de \"{$insumo->nombre}\". Disponible: {$insumo->stock} {$insumo->unidad_medida}, requerido: {$totalConsumo}."
+                        "Stock insuficiente de materia prima \"{$insumo->nombre}\". Disponible: {$insumo->stock} {$insumo->unidad_medida}, requerido: {$totalConsumo} {$insumo->unidad_medida}."
                     );
                 }
 
                 $stockAnteriorInsumo = (float) $insumo->stock;
                 $insumo->stock       = $stockAnteriorInsumo - $totalConsumo;
                 $insumo->save();
+
+                $descMov = $modalidad === 'PACAS'
+                    ? "Consumo en producción #{$data['lote_produccion']} ({$cantidadPacas} pacas / {$unidadesFabricadas} u. de {$producto->nombre})"
+                    : "Consumo en producción #{$data['lote_produccion']} ({$unidadesFabricadas} u. de {$producto->nombre})";
 
                 MovimientoInventario::registrar(
                     MovimientoInventario::TIPO_RECURSO_MATERIA_PRIMA,
@@ -94,26 +185,31 @@ class ProduccionService
                     'PRODUCCION',
                     $idUsuario,
                     null,
-                    "Consumo en producción: {$cantPorUd} × {$data['cantidad']} unidades"
+                    $descMov
                 );
 
                 $materialesConsumidos[] = [
-                    'id_materia_prima'   => $idInsumo,
-                    'nombre'             => $insumo->nombre,
-                    'cantidad_por_unidad'=> $cantPorUd,
-                    'total_consumido'    => $totalConsumo,
-                    'unidad_medida'      => $insumo->unidad_medida,
+                    'id_materia_prima' => $idInsumo,
+                    'nombre'           => $insumo->nombre,
+                    'total_consumido'  => $totalConsumo,
+                    'unidad_medida'    => $insumo->unidad_medida,
                 ];
             }
 
-            // ── 3. Crear la orden de producción ─────────────────────────────────────
+            // ── 4. Crear la orden de producción ─────────────────────────────────────
             return Produccion::create([
                 'lote_produccion'       => $data['lote_produccion'],
-                'cantidad'              => $data['cantidad'],
+                'cantidad'              => $unidadesFabricadas,
                 'descripcion'           => $data['descripcion'] ?? null,
                 'id_usuario'            => $idUsuario,
-                'id_producto'           => $data['id_producto'],
+                'id_producto'           => $idProducto,
                 'id_inventario_materia' => $data['id_inventario_materia'] ?? null,
+                'modalidad'             => $modalidad,
+                'id_presentacion'       => $idPresentacion,
+                'nombre_presentacion'   => $nombrePresentacion,
+                'cantidad_pacas'        => $cantidadPacas,
+                'unidades_por_paca'     => $unidadesPorPaca,
+                'unidades_fabricadas'   => $unidadesFabricadas,
                 'estado'                => 'En Producción',
                 'materiales_consumidos' => !empty($materialesConsumidos) ? $materialesConsumidos : null,
             ]);

@@ -56,8 +56,8 @@ class Venta extends Model
      * Clave = estado actual, Valor = estados a los que se puede cambiar.
      */
     const TRANSICIONES_VALIDAS = [
-        'Pendiente'  => ['En Proceso', 'Cancelado'],
-        'En Proceso' => ['Entregado', 'Cancelado'],
+        'Pendiente'  => ['En Proceso', 'Entregado', 'Cancelado'],
+        'En Proceso' => ['Pendiente', 'Entregado', 'Cancelado'],
         'Entregado'  => [],   // Estado terminal: no se puede cambiar
         'Cancelado'  => [],   // Estado terminal: no se puede cambiar
     ];

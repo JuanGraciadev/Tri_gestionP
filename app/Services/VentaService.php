@@ -151,8 +151,8 @@ class VentaService
     public function cambiarEstado(int $idVenta, string $nuevoEstado): Venta
     {
         $transicionesPermitidas = [
-            'Pendiente'  => ['En Proceso', 'Cancelado'],
-            'En Proceso' => ['Entregado', 'Cancelado'],
+            'Pendiente'  => ['En Proceso', 'Entregado', 'Cancelado'],
+            'En Proceso' => ['Pendiente', 'Entregado', 'Cancelado'],
             'Entregado'  => [],
             'Cancelado'  => [],
         ];
@@ -174,8 +174,12 @@ class VentaService
                 throw new RuntimeException("Transición de estado no permitida: de \"{$estadoActual}\" a \"{$nuevoEstado}\".");
             }
 
-            // Al pasar a "En Proceso", re-validar stock disponible con bloqueo
-            if ($nuevoEstado === 'En Proceso') {
+            $estadosQueDescuentan = ['En Proceso', 'Entregado'];
+            $estabaDescontando   = in_array($estadoActual, $estadosQueDescuentan, true);
+            $vaADescontar        = in_array($nuevoEstado, $estadosQueDescuentan, true);
+
+            // Al pasar de un estado que NO descuenta (Pendiente) a uno que SÍ descuenta (En Proceso | Entregado), validar stock
+            if (!$estabaDescontando && $vaADescontar) {
                 foreach ($venta->detalles as $detalle) {
                     $prodId   = (int) $detalle->id_producto;
                     $cantReq  = (int) $detalle->cantidad;
@@ -191,8 +195,11 @@ class VentaService
             $venta->estado = $nuevoEstado;
             $venta->save();
 
-            // Registrar movimientos de auditoría cuando la venta pasa a "En Proceso"
-            if ($nuevoEstado === 'En Proceso') {
+            $idUsuarioAccion = auth()->id() ?? $venta->id_usuario ?? 1;
+
+            // Registrar movimientos de auditoría al cambiar de estado
+            if (!$estabaDescontando && $vaADescontar) {
+                // Pasa a descontar stock
                 foreach ($venta->detalles as $detalle) {
                     $stockAnteriorProd = (int) InventarioProductos::where('id_producto', $detalle->id_producto)->sum('cantidad');
                     $stockNuevoProd = $stockAnteriorProd - (int) $detalle->cantidad;
@@ -205,9 +212,31 @@ class VentaService
                         (float) $stockAnteriorProd,
                         (float) max(0, $stockNuevoProd),
                         'VENTA',
-                        $venta->id_usuario,
+                        $idUsuarioAccion,
                         $venta->id_venta,
-                        'Salida por venta online al pasar a En Proceso'
+                        "Salida por venta online al pasar a {$nuevoEstado}"
+                    );
+
+                    // Invalidar caché de stock
+                    StockService::invalidarCache((int) $detalle->id_producto);
+                }
+            } elseif ($estabaDescontando && !$vaADescontar) {
+                // Vuelve a liberar stock (p.ej. de En Proceso a Cancelado o Pendiente)
+                foreach ($venta->detalles as $detalle) {
+                    $stockAnteriorProd = (int) InventarioProductos::where('id_producto', $detalle->id_producto)->sum('cantidad');
+                    $stockNuevoProd = $stockAnteriorProd + (int) $detalle->cantidad;
+                    MovimientoInventario::registrar(
+                        MovimientoInventario::TIPO_RECURSO_PRODUCTO_TERMINADO,
+                        (int) $detalle->id_producto,
+                        $detalle->producto->nombre ?? 'Producto #' . $detalle->id_producto,
+                        MovimientoInventario::TIPO_ENTRADA,
+                        (float) $detalle->cantidad,
+                        (float) $stockAnteriorProd,
+                        (float) max(0, $stockNuevoProd),
+                        'CANCELACION_VENTA',
+                        $idUsuarioAccion,
+                        $venta->id_venta,
+                        "Reingreso de stock por cambio de estado de {$estadoActual} a {$nuevoEstado}"
                     );
 
                     // Invalidar caché de stock

@@ -45,6 +45,39 @@ function openModal(id) {
                 zone.classList.remove('has-image');
             }
             document.getElementById('edit_img_file').value = '';
+
+            // Limpiar checkboxes de materiales paca en edición
+            document.querySelectorAll('.edit-mat-p-check').forEach(chk => {
+                chk.checked = false;
+                const inputId = chk.dataset.targetInput;
+                const input = document.getElementById(inputId);
+                if (input) { input.disabled = true; input.value = 1; }
+            });
+
+            // ── Presentación en pacas ──
+            const presentaciones = producto.presentaciones || [];
+            const pres = presentaciones.length > 0 ? presentaciones[0] : null;
+
+            const tienePresToggle = document.getElementById('edit_tiene_presentacion');
+            const presFields = document.getElementById('edit_presentacion_fields');
+            const presNombre = document.getElementById('edit_presentacion_nombre');
+            const presUnids = document.getElementById('edit_presentacion_unidades');
+            const presPrecio = document.getElementById('edit_presentacion_precio');
+
+            if (pres) {
+                if (tienePresToggle) tienePresToggle.checked = true;
+                if (presFields) presFields.classList.remove('hidden');
+                if (presNombre) presNombre.value = pres.nombre || '';
+                if (presUnids) presUnids.value = pres.unidades_por_paca || 18;
+                if (presPrecio) presPrecio.value = pres.precio_paca || '';
+            } else {
+                if (tienePresToggle) tienePresToggle.checked = false;
+                if (presFields) presFields.classList.add('hidden');
+                if (presNombre) presNombre.value = `Paca x 18 de ${producto.nombre}`;
+                if (presUnids) presUnids.value = 18;
+                if (presPrecio) presPrecio.value = (parseFloat(producto.precio || 0) * 18).toFixed(2);
+            }
+
             openModal('modalEditar');
         }
 
@@ -131,9 +164,96 @@ function openModal(id) {
         });
 
         // Real-time Search
-        document.getElementById('searchProductos').addEventListener('input', function() {
+        document.getElementById('searchProductos')?.addEventListener('input', function() {
             const term = this.value.toLowerCase();
             document.querySelectorAll('.producto-card').forEach(card => {
                 card.style.display = card.dataset.nombre.includes(term) ? '' : 'none';
             });
         });
+
+// ── SELECCIÓN DE MATERIAS PRIMAS Y PRESENTACIONES EN FORMULARIO DE PRODUCTO ──
+
+function toggleMatInput(checkbox, inputId) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.disabled = !checkbox.checked;
+    if (checkbox.checked && (!input.value || parseFloat(input.value) <= 0)) {
+        input.value = 1;
+    }
+}
+
+function togglePresentacionSection(containerId, isChecked) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    if (isChecked) {
+        el.classList.remove('hidden');
+    } else {
+        el.classList.add('hidden');
+    }
+}
+
+function actualizarSugerenciaPrecio(prefix) {
+    const precioUnitInput = document.getElementById(`${prefix}_precio`);
+    const unidsInput = document.getElementById(`${prefix}_presentacion_unidades`);
+    const precioPacaInput = document.getElementById(`${prefix}_presentacion_precio`);
+    const nombreInput = document.getElementById(`${prefix}_nombre`);
+    const presNombreInput = document.getElementById(`${prefix}_presentacion_nombre`);
+
+    const unids = parseInt(unidsInput?.value, 10) || 18;
+    const precioUnit = parseFloat(precioUnitInput?.value) || 0;
+
+    if (presNombreInput && (!presNombreInput.value || presNombreInput.dataset.auto !== 'false')) {
+        const prodName = nombreInput?.value?.trim() || 'Producto';
+        presNombreInput.value = `Paca x ${unids} de ${prodName}`;
+    }
+
+    if (precioPacaInput && (!precioPacaInput.value || precioPacaInput.dataset.auto !== 'false')) {
+        if (precioUnit > 0) {
+            precioPacaInput.value = (precioUnit * unids).toFixed(2);
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const createNombre = document.getElementById('create_nombre');
+    const createPrecio = document.getElementById('create_precio');
+    const createUnids = document.getElementById('create_presentacion_unidades');
+    const createPresNombre = document.getElementById('create_presentacion_nombre');
+    const createPresPrecio = document.getElementById('create_presentacion_precio');
+
+    createNombre?.addEventListener('input', function() {
+        actualizarSugerenciaPrecio('create');
+    });
+    createPrecio?.addEventListener('input', function() {
+        actualizarSugerenciaPrecio('create');
+    });
+    createUnids?.addEventListener('input', function() {
+        actualizarSugerenciaPrecio('create');
+    });
+    createPresNombre?.addEventListener('input', function() {
+        this.dataset.auto = 'false';
+    });
+    createPresPrecio?.addEventListener('input', function() {
+        this.dataset.auto = 'false';
+    });
+
+    const editPrecio = document.getElementById('edit_precio');
+    const editUnids = document.getElementById('edit_presentacion_unidades');
+    const editPresNombre = document.getElementById('edit_presentacion_nombre');
+    const editPresPrecio = document.getElementById('edit_presentacion_precio');
+
+    editPrecio?.addEventListener('input', function() {
+        if (editPresPrecio && !editPresPrecio.value) {
+            actualizarSugerenciaPrecio('edit');
+        }
+    });
+    editUnids?.addEventListener('input', function() {
+        actualizarSugerenciaPrecio('edit');
+    });
+    editPresNombre?.addEventListener('input', function() {
+        this.dataset.auto = 'false';
+    });
+    editPresPrecio?.addEventListener('input', function() {
+        this.dataset.auto = 'false';
+    });
+});

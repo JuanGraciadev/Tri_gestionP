@@ -66,7 +66,7 @@
                     <div>
                         <div class="text-[11px] font-black text-slate-400 uppercase tracking-wider mb-1">Fecha de Registro</div>
                         <div class="font-bold text-slate-700">{{ $venta->fecha ? \Carbon\Carbon::parse($venta->fecha)->format('d/m/Y') : '—' }}</div>
-                        <div class="text-slate-400 text-xs">Cajero: {{ $venta->usuario->nombres ?? 'Sistema' }}</div>
+                        <div class="text-slate-400 text-xs">Cajero: {{ ($venta->usuario && in_array((int)$venta->usuario->id_rol, [1, 2])) ? ($venta->usuario->nombres ?? $venta->usuario->name) : 'Administrador' }}</div>
                     </div>
                     <div>
                         <div class="text-[11px] font-black text-slate-400 uppercase tracking-wider mb-1">Método de Pago</div>
@@ -164,6 +164,18 @@
                                 onclick="return confirm('¿Confirmar stock y pasar pedido a En Proceso?')"
                                 class="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-2xl bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-600 hover:text-white transition-all font-bold text-xs cursor-pointer shadow-sm">
                             <i class="fas fa-gears"></i> Pasar a "En Proceso"
+                        </button>
+                    </form>
+
+                    <!-- Marcar Directo como Entregado -->
+                    <form action="{{ route('ventas.cambiarEstado') }}" method="POST">
+                        @csrf
+                        <input type="hidden" name="id_venta" value="{{ $venta->id_venta }}">
+                        <input type="hidden" name="estado" value="Entregado">
+                        <button type="submit"
+                                onclick="return confirm('¿Confirmar stock y marcar pedido directamente como Entregado?')"
+                                class="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white transition-all font-bold text-xs cursor-pointer shadow-sm">
+                            <i class="fas fa-circle-check"></i> Marcar como "Entregado"
                         </button>
                     </form>
 

@@ -18,13 +18,21 @@ class InventarioMateriaPrimaController extends Controller
             ->paginate(15);
 
         // KPIs sobre el total real (sin paginar)
-        $totalIngreso   = InventarioMateriaPrima::sum('ingreso');
-        $totalRegistros = InventarioMateriaPrima::count();
-        $conStock       = InventarioMateriaPrima::where('ingreso', '>', 0)->count();
+        $totalStockActual = (int) InventarioMateriaPrima::sum('ingreso');
+        $totalEntradas    = (int) \App\Models\LoteDetalle::sum('unidades');
+        if ($totalEntradas < $totalStockActual) {
+            $totalEntradas = $totalStockActual;
+        }
+        $totalSalidas     = max(0, $totalEntradas - $totalStockActual);
+
+        $totalRegistros   = InventarioMateriaPrima::count();
+        $conStock         = InventarioMateriaPrima::where('ingreso', '>', 0)->count();
 
         return view('inventario.materia-prima', compact(
             'inventario',
-            'totalIngreso',
+            'totalEntradas',
+            'totalSalidas',
+            'totalStockActual',
             'totalRegistros',
             'conStock'
         ));
