@@ -1,0 +1,13 @@
+$kind: collection
+name: Tri-gestionP API v1
+description: API REST v1 de Tri-gestionP (Laravel + Sanctum Bearer). Roles - 1 Admin, 2 Trabajador, 3 Cliente.
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{token}}'
+variables:
+  - key: base_url
+    value: 'http://localhost:8000/api/v1'
+headers:
+  Accept: application/json

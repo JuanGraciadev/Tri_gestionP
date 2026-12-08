@@ -1,6 +1,6 @@
 [package]
 name = "jjgc710/tu-app"
-version = "0.1.2"
+version = "0.1.5"
 description = "Mi app Laravel"
 
 [dependencies]

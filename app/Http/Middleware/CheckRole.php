@@ -17,6 +17,12 @@ class CheckRole
         $user = $request->user();
 
         if ($user && (int) $user->estado === 0) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'message' => 'Tu usuario está inhabilitado. Contacta al administrador.',
+                ], 403);
+            }
+
             \Illuminate\Support\Facades\Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

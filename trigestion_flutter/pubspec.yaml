@@ -1,0 +1,64 @@
+name: trigestion_flutter
+description: "TRIGESTION - Sistema de Gestión Empresarial Mobile"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # UI
+  cupertino_icons: ^1.0.8
+  flutter_svg: ^2.0.10
+  google_fonts: ^6.2.1
+  
+  # State Management
+  flutter_bloc: ^8.1.6
+  equatable: ^2.0.5
+  
+  # Networking
+  dio: ^5.5.0
+  retrofit: ^4.1.0
+  json_annotation: ^4.9.0
+  
+  # Local Storage
+  shared_preferences: ^2.2.3
+  flutter_secure_storage: ^9.2.2
+  
+  # Dependency Injection
+  get_it: ^7.7.0
+  injectable: ^2.4.2
+  
+  # Navigation
+  go_router: ^14.2.0
+  
+  # Utils
+  intl: ^0.19.0
+  logger: ^2.3.0
+  cached_network_image: ^3.3.1
+  image_picker: ^1.1.2
+  
+  # Charts
+  fl_chart: ^0.68.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  
+  # Code Generation
+  build_runner: ^2.4.9
+  retrofit_generator: ^8.1.2
+  json_serializable: ^6.8.0
+  injectable_generator: ^2.6.1
+
+flutter:
+  uses-material-design: true
+  
+  # assets:
+  #   - assets/images/
+  #   - assets/icons/

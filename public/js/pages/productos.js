@@ -66,17 +66,16 @@ function openModal(id) {
 
             if (pres) {
                 if (tienePresToggle) tienePresToggle.checked = true;
-                if (presFields) presFields.classList.remove('hidden');
                 if (presNombre) presNombre.value = pres.nombre || '';
                 if (presUnids) presUnids.value = pres.unidades_por_paca || 18;
                 if (presPrecio) presPrecio.value = pres.precio_paca || '';
             } else {
                 if (tienePresToggle) tienePresToggle.checked = false;
-                if (presFields) presFields.classList.add('hidden');
                 if (presNombre) presNombre.value = `Paca x 18 de ${producto.nombre}`;
                 if (presUnids) presUnids.value = 18;
                 if (presPrecio) presPrecio.value = (parseFloat(producto.precio || 0) * 18).toFixed(2);
             }
+            togglePresentacionSection('edit_presentacion_fields', !!pres);
 
             openModal('modalEditar');
         }
@@ -185,11 +184,10 @@ function toggleMatInput(checkbox, inputId) {
 function togglePresentacionSection(containerId, isChecked) {
     const el = document.getElementById(containerId);
     if (!el) return;
-    if (isChecked) {
-        el.classList.remove('hidden');
-    } else {
-        el.classList.add('hidden');
-    }
+    el.classList.toggle('hidden', !isChecked);
+    el.querySelectorAll('input').forEach(input => {
+        input.disabled = !isChecked;
+    });
 }
 
 function actualizarSugerenciaPrecio(prefix) {
@@ -215,6 +213,7 @@ function actualizarSugerenciaPrecio(prefix) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+    togglePresentacionSection('create_presentacion_fields', !!document.getElementById('create_tiene_presentacion')?.checked);
     const createNombre = document.getElementById('create_nombre');
     const createPrecio = document.getElementById('create_precio');
     const createUnids = document.getElementById('create_presentacion_unidades');

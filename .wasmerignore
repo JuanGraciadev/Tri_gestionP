@@ -1,0 +1,9 @@
+trigestion_flutter/
+node_modules/
+.git/
+documentacion/
+postman/
+.postman/
+tests/
+.env
+storage/logs/

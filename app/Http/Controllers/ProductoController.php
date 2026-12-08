@@ -141,7 +141,7 @@ class ProductoController extends Controller
      */
     private function sincronizarPresentacion(Producto $producto, Request $request): void
     {
-        if ($request->boolean('tiene_presentacion') || $request->filled('presentacion_unidades')) {
+        if ($request->boolean('tiene_presentacion')) {
             $unidades   = max(1, (int) $request->input('presentacion_unidades', 18));
             $precioPaca = $request->filled('presentacion_precio') && (float) $request->input('presentacion_precio') > 0
                 ? (float) $request->input('presentacion_precio')
@@ -166,6 +166,10 @@ class ProductoController extends Controller
                     'activo'            => true,
                 ]);
             }
+        } else {
+            PresentacionProducto::where('id_producto', $producto->id_producto)
+                ->where('activo', true)
+                ->update(['activo' => false]);
         }
     }
 
